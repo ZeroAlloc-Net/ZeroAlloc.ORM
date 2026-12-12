@@ -424,8 +424,9 @@ the `interval` ceiling that motivates leaving `TimeSpan` unset does not apply.
 
 An **InputOutput** `DateTimeOffset` against `timestamptz` has a narrower rule
 that ZA.ORM does not work around: Npgsql only writes an offset of zero
-(UTC). A non-zero offset throws `ArgumentException` from Npgsql's own
-converter, "only offset 0 (UTC) is supported" — convert to UTC with
+(UTC). A non-zero offset throws `InvalidCastException` ("Could not bind
+parameter ..."), whose inner `ArgumentException` from Npgsql's own converter
+says "only offset 0 (UTC) is supported" — convert to UTC with
 `stamp.ToUniversalTime()` before passing it as an INOUT argument.
 
 A `DateOnly` or `TimeOnly` tuple field or return type needs no conversion: it

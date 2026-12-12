@@ -155,9 +155,14 @@ public sealed class PostgresLinqDateTimeStorageTests
         line!.CheckedAt!.Value.Kind.Should().Be(DateTimeKind.Unspecified);
     }
 
-    // Npgsql rejects the value client-side, naming its Kind, before the command is sent.
+    // Npgsql rejects the value client-side, before the command is sent. Npgsql 11 wraps the
+    // rejection in an InvalidCastException whose inner exception names the Kind.
     private static async Task AssertRejectedAsync(Func<Task> act, string kind)
-        => await act.Should().ThrowExactlyAsync<ArgumentException>()
-            .WithMessage("Cannot write DateTime with Kind=" + kind + " to PostgreSQL type*")
+    {
+        var thrown = await act.Should().ThrowExactlyAsync<InvalidCastException>()
+            .WithMessage("Could not bind parameter*to PostgreSQL type*")
             .ConfigureAwait(false);
+        thrown.Which.InnerException!.Message.Should()
+            .StartWith("Cannot write DateTime with Kind=" + kind);
+    }
 }
