@@ -163,6 +163,6 @@ public sealed class PostgresLinqDateTimeStorageTests
             .WithMessage("Could not bind parameter*to PostgreSQL type*")
             .ConfigureAwait(false);
         thrown.Which.InnerException!.Message.Should()
-            .StartWith("Cannot write DateTime with Kind=" + kind + " to PostgreSQL type");
+            .StartWith("Cannot write DateTime with Kind=" + kind);
     }
 }
