@@ -617,8 +617,8 @@ binds it. Npgsql then checks the value's `Kind` before the command is sent:
 
 | Column's storage | `Kind` `Utc` | `Kind` `Local` | `Kind` `Unspecified` |
 |---|---|---|---|
-| `TimestampTz` | compared as the UTC moment | `ArgumentException` | `ArgumentException` |
-| `Timestamp` | `ArgumentException` | compared as its wall clock | compared as its wall clock |
+| `TimestampTz` | compared as the UTC moment | `InvalidCastException` | `InvalidCastException` |
+| `Timestamp` | `InvalidCastException` | compared as its wall clock | compared as its wall clock |
 | `Default` | sent as `timestamptz` | sent as `timestamp` | sent as `timestamp` |
 
 With `Default` storage Npgsql picks the type from the `Kind`, as in `[Command]`. PostgreSQL then

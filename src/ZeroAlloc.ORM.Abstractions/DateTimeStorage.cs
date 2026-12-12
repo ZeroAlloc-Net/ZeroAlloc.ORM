@@ -12,7 +12,7 @@ namespace ZeroAlloc.ORM;
 /// A parameter that meets a <see cref="Timestamp"/> or <see cref="TimestampTz"/> column binds
 /// with that type explicitly, as EF Core's Npgsql provider binds it. Npgsql then rejects a value
 /// whose <see cref="System.DateTime.Kind"/> does not fit the column with an
-/// <see cref="System.ArgumentException"/> before the command is sent, rather than PostgreSQL
+/// <see cref="System.InvalidCastException"/> before the command is sent, rather than PostgreSQL
 /// shifting it through the session's <c>TimeZone</c>. A parameter that would meet both a
 /// <c>timestamp</c> and a <c>timestamptz</c> column reports ZAO102. <c>[Query]</c> and
 /// <c>[Command]</c> methods have no map, so this does not apply to them.
