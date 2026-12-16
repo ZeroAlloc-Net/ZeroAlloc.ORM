@@ -6,6 +6,12 @@ namespace TestApp;
 
 partial class Repo
 {
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_GetSummaryAsync_1;
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_GetSummaryAsync_2;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<(int Count, global::System.Collections.Generic.List<string> Names, global::System.Collections.Generic.IReadOnlyList<int?> Numbers)> GetSummaryAsync(global::System.Threading.CancellationToken @ct)
     {
@@ -53,7 +59,7 @@ partial class Repo
 
             if (!await __reader.NextResultAsync(ct).ConfigureAwait(false))
                 throw new global::ZeroAlloc.ORM.ZeroAllocOrmMaterializationException("Expected 3 result sets; got " + 1 + ".");
-            var __elem1 = new global::System.Collections.Generic.List<string>();
+            var __elem1 = new global::System.Collections.Generic.List<string>(global::System.Threading.Volatile.Read(ref __zaoListHint0_GetSummaryAsync_1));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -75,14 +81,16 @@ partial class Repo
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_GetSummaryAsync_1, __elem1.Count < 1024 ? __elem1.Count : 1024);
 
             if (!await __reader.NextResultAsync(ct).ConfigureAwait(false))
                 throw new global::ZeroAlloc.ORM.ZeroAllocOrmMaterializationException("Expected 3 result sets; got " + 2 + ".");
-            var __elem2 = new global::System.Collections.Generic.List<int?>();
+            var __elem2 = new global::System.Collections.Generic.List<int?>(global::System.Threading.Volatile.Read(ref __zaoListHint0_GetSummaryAsync_2));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 __elem2.Add(__reader.IsDBNull(0) ? (int?)null : __reader.GetInt32(0));
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_GetSummaryAsync_2, __elem2.Count < 1024 ? __elem2.Count : 1024);
             return (__elem0, __elem1, __elem2);
         }
         finally

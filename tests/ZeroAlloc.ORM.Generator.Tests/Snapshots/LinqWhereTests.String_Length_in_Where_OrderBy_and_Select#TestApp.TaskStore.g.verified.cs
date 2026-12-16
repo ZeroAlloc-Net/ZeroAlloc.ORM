@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.FindQuery
     private const string __sql0_Find = "SELECT \"Id\", length(\"Response\") FROM \"RunItems\" WHERE length(\"Response\") > @min AND length(\"Note\") < 10 ORDER BY length(\"Response\")";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Find;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.RunItemRow>> Find(int @min, global::System.Threading.CancellationToken @ct)
     {
@@ -25,7 +28,7 @@ partial class TaskStore
             __p_min.Value = @min;
             __cmd.Parameters.Add(__p_min);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.RunItemRow>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.RunItemRow>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Find));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -51,6 +54,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Find, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

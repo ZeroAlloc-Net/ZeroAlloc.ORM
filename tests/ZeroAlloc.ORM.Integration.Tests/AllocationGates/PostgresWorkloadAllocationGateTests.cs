@@ -37,10 +37,21 @@ public class PostgresWorkloadAllocationGateTests
     private const long MultiResultGeneratorGap = 40;
     private const long MultiResultTotalGap = 120;
 
+    // The bytes one generated call allocates, pinned, for the gates whose figures are stable. The
+    // insert gate stays a budget: #493, its figure moves on net11.
+    private const long SingleRowReadGeneratedBytes = 1408;
+    private const long MultiResultGeneratedBytes = 2672;
+
+    // Bytes per call of the generated read of 200 rows into a list of 200 slots, and what the
+    // generated list adds to the same read over IAsyncDbConnection: a larger state machine, as
+    // for every async call here.
+    private const long MultiRowGeneratorGap = 32;
+    private const long MultiRowGeneratedBytes = 10648;
+
     private int _nextId;
 
     [Fact]
-    public async Task Single_row_read_stays_within_its_budget()
+    public async Task Single_row_read_allocates_exactly_its_pinned_bytes()
     {
         var fx = await SeededAsync().ConfigureAwait(false);
         await using (fx.ConfigureAwait(false))
@@ -53,7 +64,7 @@ public class PostgresWorkloadAllocationGateTests
                 () => new ValueTask<OrderRow?>(HandWrittenAdoNet.GetByIdAsync(raw, WorkloadNames.Bare, WorkloadSql.HeadId)),
                 () => new ValueTask<OrderRow?>(HandWrittenAsyncDb.GetByIdAsync(conn, WorkloadNames.Bare, WorkloadSql.HeadId)),
                 () => new ValueTask<OrderRow?>(repo.GetByIdAsync(WorkloadSql.HeadId, CancellationToken.None))).ConfigureAwait(false);
-            bytes.ShouldFit("single-row read", SingleRowReadGeneratorGap, SingleRowReadTotalGap);
+            bytes.ShouldBe("single-row read", SingleRowReadGeneratorGap, SingleRowReadTotalGap, SingleRowReadGeneratedBytes);
 
             (await repo.GetByIdAsync(WorkloadSql.HeadId, CancellationToken.None).ConfigureAwait(false))
                 .Should().Be(new OrderRow(WorkloadSql.HeadId, 100, 99.95m));
@@ -82,7 +93,7 @@ public class PostgresWorkloadAllocationGateTests
     }
 
     [Fact]
-    public async Task Multi_result_read_stays_within_its_budget()
+    public async Task Multi_result_read_allocates_exactly_its_pinned_bytes()
     {
         var fx = await SeededAsync().ConfigureAwait(false);
         await using (fx.ConfigureAwait(false))
@@ -97,11 +108,37 @@ public class PostgresWorkloadAllocationGateTests
                     HandWrittenAsyncDb.GetOrderWithLinesJoinedAsync(conn, WorkloadNames.Bare, WorkloadSql.HeadId)),
                 () => new ValueTask<(OrderRow Head, IReadOnlyList<OrderLineRow> Lines)?>(
                     repo.GetOrderWithLinesAsync(WorkloadSql.HeadId, CancellationToken.None))).ConfigureAwait(false);
-            bytes.ShouldFit("multi-result read", MultiResultGeneratorGap, MultiResultTotalGap);
+            bytes.ShouldBe("multi-result read", MultiResultGeneratorGap, MultiResultTotalGap, MultiResultGeneratedBytes);
 
             var result = await repo.GetOrderWithLinesAsync(WorkloadSql.HeadId, CancellationToken.None).ConfigureAwait(false);
             result.Should().NotBeNull();
             result!.Value.Lines.Should().HaveCount(WorkloadSql.LineCount);
+        }
+    }
+
+    [Fact]
+    public async Task Multi_row_list_allocates_exactly_its_pinned_bytes()
+    {
+        var fx = await SeededAsync().ConfigureAwait(false);
+        await using (fx.ConfigureAwait(false))
+        {
+            await fx.ExecuteDdlAsync(WorkloadSql.SeedMultiRows()).ConfigureAwait(false);
+            var repo = new PostgresWorkloadRepo(fx.Connection);
+            var conn = fx.Connection;
+
+            // Unsized, sized, and hand-written sized, side by side; the unsized one has sized itself
+            // from the hint by the time it is measured, as every call but the first does.
+            var (unsized, sized, handWritten) = await AllocationGate.MeasureBytesPerCallInterleavedAsync(
+                Iterations,
+                () => new ValueTask<List<OrderRow>>(repo.GetUnsizedAsync(CancellationToken.None)),
+                () => new ValueTask<List<OrderRow>>(repo.GetSizedAsync(CancellationToken.None)),
+                () => new ValueTask<List<OrderRow>>(HandWrittenAsyncDb.GetAllAsync(conn, WorkloadSql.MultiRowCount))).ConfigureAwait(false);
+            TestContext.Current.TestOutputHelper?.WriteLine(
+                $"{WorkloadSql.MultiRowCount} rows: unsized {unsized} B, sized {sized} B, hand-written sized {handWritten} B");
+
+            unsized.Should().Be(sized, "a repeated unsized query should size its list from the previous call");
+            (sized - handWritten).Should().Be(MultiRowGeneratorGap, "the generated list should add exactly this to the substrate");
+            sized.Should().Be(MultiRowGeneratedBytes, "the generated sized list allocates exactly this");
         }
     }
 

@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.ClaimQuery
     private const string __sql0_Claim = "SELECT \"Id\", \"Title\" FROM \"Tasks\" WHERE \"Status\" = @status ORDER BY \"Order\" LIMIT GREATEST(@count, 0) FOR UPDATE SKIP LOCKED";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Claim;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.TaskLine>> Claim(int @status, int @count, global::System.Data.Async.IAsyncDbTransaction @tx, global::System.Threading.CancellationToken @ct)
     {
@@ -31,7 +34,7 @@ partial class TaskStore
             __p_count.Value = @count;
             __cmd.Parameters.Add(__p_count);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskLine>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskLine>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Claim));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -57,6 +60,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Claim, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

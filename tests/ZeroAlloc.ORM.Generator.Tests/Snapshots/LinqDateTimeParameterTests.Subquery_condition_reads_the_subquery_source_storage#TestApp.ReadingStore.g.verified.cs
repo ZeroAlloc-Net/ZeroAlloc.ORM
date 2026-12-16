@@ -9,6 +9,9 @@ partial class ReadingStore
     // LINQ: ReadingStore.FromNewSensorsQuery
     private const string __sql0_FromNewSensors = "SELECT \"Id\", \"TakenAt\" FROM \"Readings\" WHERE \"SensorId\" IN (SELECT \"Id\" FROM \"Sensors\" WHERE \"InstalledAt\" > @since)";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_FromNewSensors;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.ReadingLine>> FromNewSensors(global::System.DateTime @since, global::System.Threading.CancellationToken @ct)
     {
@@ -25,7 +28,7 @@ partial class ReadingStore
             if (__p_since is global::Npgsql.NpgsqlParameter __np_since) __np_since.NpgsqlDbType = global::NpgsqlTypes.NpgsqlDbType.TimestampTz;
             __cmd.Parameters.Add(__p_since);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.ReadingLine>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.ReadingLine>(global::System.Threading.Volatile.Read(ref __zaoListHint0_FromNewSensors));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -49,6 +52,7 @@ partial class ReadingStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_FromNewSensors, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

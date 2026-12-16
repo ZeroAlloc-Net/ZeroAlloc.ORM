@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.WithExecutionsQuery
     private const string __sql0_WithExecutions = "SELECT \"Id\", \"Title\" FROM \"Tasks\" WHERE \"Id\" = @id LIMIT 1 FOR UPDATE;\nSELECT \"Id\", \"InputTokens\" FROM \"Executions\" WHERE \"TaskId\" = @id";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_WithExecutions_1;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<(global::TestApp.TaskLine? Task, global::System.Collections.Generic.List<global::TestApp.ExecutionLine> Executions)> WithExecutions(global::System.Guid @id, global::System.Data.Async.IAsyncDbTransaction @tx, global::System.Threading.CancellationToken @ct)
     {
@@ -55,7 +58,7 @@ partial class TaskStore
 
             if (!await __reader.NextResultAsync(ct).ConfigureAwait(false))
                 throw new global::ZeroAlloc.ORM.ZeroAllocOrmMaterializationException("Expected 2 result sets; got " + 1 + ".");
-            var __elem1 = new global::System.Collections.Generic.List<global::TestApp.ExecutionLine>();
+            var __elem1 = new global::System.Collections.Generic.List<global::TestApp.ExecutionLine>(global::System.Threading.Volatile.Read(ref __zaoListHint0_WithExecutions_1));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -81,6 +84,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_WithExecutions_1, __elem1.Count < 1024 ? __elem1.Count : 1024);
             return (__elem0, __elem1);
         }
         finally

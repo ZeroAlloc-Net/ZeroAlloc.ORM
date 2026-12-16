@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.CostsByTaskQuery
     private const string __sql0_CostsByTask = "SELECT t1.\"Id\", t1.\"Title\", sum(t0.\"InputTokens\")::bigint, count(*)::int FROM \"Executions\" AS t0 INNER JOIN \"Tasks\" AS t1 ON t0.\"TaskId\" = t1.\"Id\" AND t1.\"ProjectId\" = @projectId AND t1.\"IsActive\" GROUP BY t1.\"Id\", t1.\"Title\" ORDER BY t1.\"Title\"";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_CostsByTask;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.TaskCost>> CostsByTask(global::TestApp.ProjectId @projectId, global::System.Threading.CancellationToken @ct)
     {
@@ -25,7 +28,7 @@ partial class TaskStore
             __p_projectId.Value = @projectId.Value;
             __cmd.Parameters.Add(__p_projectId);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskCost>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskCost>(global::System.Threading.Volatile.Read(ref __zaoListHint0_CostsByTask));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -57,6 +60,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_CostsByTask, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

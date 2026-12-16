@@ -6,7 +6,8 @@ namespace ZeroAlloc.ORM.Integration.Tests.AllocationGates;
 // #351 — the gated workloads written by hand against IAsyncDbConnection, the substrate the
 // generated code runs on. A gap between these and the generated methods is the generator's;
 // a gap between these and HandWrittenAdoNet is AdoNet.Async's. Each mirrors the generated
-// method's calls: the same names, an unsized list, and a batch where the provider has one.
+// method's calls: the same names, a list sized to the rows the workload returns, which the
+// generated list's hint holds after its first call, and a batch where the provider has one.
 internal static class HandWrittenAsyncDb
 {
     public static async Task<OrderRow?> GetByIdAsync(IAsyncDbConnection connection, WorkloadNames names, int id)
@@ -21,6 +22,27 @@ internal static class HandWrittenAsyncDb
             {
                 if (!await reader.ReadAsync().ConfigureAwait(false)) return null;
                 return new OrderRow(reader.GetInt32(0), reader.GetInt32(1), reader.GetDecimal(2));
+            }
+        }
+    }
+
+    // The multi-row read as the generated List shape runs it: a list of `capacity` slots, grown
+    // by List.Add only past it. Zero is an unsized list.
+    public static async Task<List<OrderRow>> GetAllAsync(IAsyncDbConnection connection, int capacity)
+    {
+        var cmd = connection.CreateCommand();
+        await using (cmd.ConfigureAwait(false))
+        {
+            cmd.CommandText = WorkloadSql.MultiRowRead;
+            var reader = await cmd.ExecuteReaderAsync().ConfigureAwait(false);
+            await using (((IAsyncDisposable)reader).ConfigureAwaitAsDisposable())
+            {
+                var list = new List<OrderRow>(capacity);
+                while (await reader.ReadAsync().ConfigureAwait(false))
+                {
+                    list.Add(new OrderRow(reader.GetInt32(0), reader.GetInt32(1), reader.GetDecimal(2)));
+                }
+                return list;
             }
         }
     }
@@ -61,7 +83,7 @@ internal static class HandWrittenAsyncDb
                     if (!await reader.ReadAsync().ConfigureAwait(false)) return null;
                     var head = new OrderRow(reader.GetInt32(0), reader.GetInt32(1), reader.GetDecimal(2));
                     await reader.NextResultAsync().ConfigureAwait(false);
-                    var lines = new List<OrderLineRow>();
+                    var lines = new List<OrderLineRow>(WorkloadSql.LineCount);
                     while (await reader.ReadAsync().ConfigureAwait(false))
                     {
                         lines.Add(new OrderLineRow(reader.GetInt32(0), reader.GetInt32(1), reader.GetString(2), reader.GetInt32(3)));
@@ -82,7 +104,7 @@ internal static class HandWrittenAsyncDb
                 if (!await reader.ReadAsync().ConfigureAwait(false)) return null;
                 var head = new OrderRow(reader.GetInt32(0), reader.GetInt32(1), reader.GetDecimal(2));
                 await reader.NextResultAsync().ConfigureAwait(false);
-                var lines = new List<OrderLineRow>();
+                var lines = new List<OrderLineRow>(WorkloadSql.LineCount);
                 while (await reader.ReadAsync().ConfigureAwait(false))
                 {
                     lines.Add(new OrderLineRow(reader.GetInt32(0), reader.GetInt32(1), reader.GetString(2), reader.GetInt32(3)));
@@ -108,7 +130,7 @@ internal static class HandWrittenAsyncDb
                 if (!await reader.ReadAsync().ConfigureAwait(false)) return null;
                 var head = new OrderRow(reader.GetInt32(0), reader.GetInt32(1), reader.GetDecimal(2));
                 await reader.NextResultAsync().ConfigureAwait(false);
-                var lines = new List<OrderLineRow>();
+                var lines = new List<OrderLineRow>(WorkloadSql.LineCount);
                 while (await reader.ReadAsync().ConfigureAwait(false))
                 {
                     lines.Add(new OrderLineRow(reader.GetInt32(0), reader.GetInt32(1), reader.GetString(2), reader.GetInt32(3)));

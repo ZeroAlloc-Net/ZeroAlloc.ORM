@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.BusiestDaysQuery
     private const string __sql0_BusiestDays = "SELECT \"Note\", date_trunc('day', \"LocalAt\"), sum(\"Order\")::bigint, sum(\"Size\")::bigint, count(*)::int FROM \"Tasks\" GROUP BY \"Note\", date_trunc('day', \"LocalAt\") ORDER BY date_trunc('day', \"LocalAt\"), sum(\"Size\")::bigint DESC, \"Note\" NULLS FIRST LIMIT GREATEST(@take, 0) OFFSET GREATEST(@skip, 0)";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_BusiestDays;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.NoteDayTokens>> BusiestDays(int @skip, int @take, global::System.Threading.CancellationToken @ct)
     {
@@ -30,7 +33,7 @@ partial class TaskStore
             __p_take.Value = @take;
             __cmd.Parameters.Add(__p_take);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.NoteDayTokens>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.NoteDayTokens>(global::System.Threading.Volatile.Read(ref __zaoListHint0_BusiestDays));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -63,6 +66,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_BusiestDays, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

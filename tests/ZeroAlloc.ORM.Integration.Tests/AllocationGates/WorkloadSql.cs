@@ -25,6 +25,25 @@ internal static class WorkloadSql
             (9, -1, 'SKU-9', 9), (10, -1, 'SKU-10', 10);
         """;
 
+    // The multi-row read of the gates: every order, in id order.
+    public const string MultiRowRead = "SELECT Id, CustomerId, Total FROM Orders ORDER BY Id";
+
+    // The rows the multi-row gates read. ExpectedRows on the repositories must equal it.
+    public const int MultiRowCount = 200;
+
+    // One INSERT of ids 1 to MultiRowCount - 1, which with the head row at Id = -1 make
+    // MultiRowCount orders. The ids never collide with the head row.
+    public static string SeedMultiRows()
+    {
+        var sb = new System.Text.StringBuilder("INSERT INTO Orders (Id, CustomerId, Total) VALUES ");
+        for (var i = 1; i < MultiRowCount; i++)
+        {
+            if (i > 1) sb.Append(", ");
+            sb.Append('(').Append(i).Append(", ").Append(100 + (i % 50)).Append(", ").Append(i).Append(".25)");
+        }
+        return sb.Append(';').ToString();
+    }
+
     public const int HeadId = -1;
 
     public const int LineCount = 10;

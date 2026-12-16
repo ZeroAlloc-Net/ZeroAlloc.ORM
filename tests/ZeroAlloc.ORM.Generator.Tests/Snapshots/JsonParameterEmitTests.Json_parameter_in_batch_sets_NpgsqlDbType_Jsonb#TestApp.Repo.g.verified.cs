@@ -6,6 +6,9 @@ namespace TestApp;
 
 partial class Repo
 {
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_SearchAsync_0;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<(global::System.Collections.Generic.List<global::TestApp.PostRow> Posts, int Total)> SearchAsync(string @filter, global::System.Threading.CancellationToken @ct)
     {
@@ -37,7 +40,7 @@ partial class Repo
                 __batch.BatchCommands.Add(__cmd1);
 
                 await using var __reader = await __batch.ExecuteReaderAsync(ct).ConfigureAwait(false);
-                var __elem0 = new global::System.Collections.Generic.List<global::TestApp.PostRow>();
+                var __elem0 = new global::System.Collections.Generic.List<global::TestApp.PostRow>(global::System.Threading.Volatile.Read(ref __zaoListHint0_SearchAsync_0));
                 while (await __reader.ReadAsync(ct).ConfigureAwait(false))
                 {
                     try
@@ -63,6 +66,7 @@ partial class Repo
                         return null;
                     }
                 }
+                global::System.Threading.Volatile.Write(ref __zaoListHint0_SearchAsync_0, __elem0.Count < 1024 ? __elem0.Count : 1024);
 
                 if (!await __reader.NextResultAsync(ct).ConfigureAwait(false))
                     throw new global::ZeroAlloc.ORM.ZeroAllocOrmMaterializationException("Expected 2 result sets; got " + 1 + ".");
@@ -99,7 +103,7 @@ partial class Repo
                 if (__p_filter is global::Npgsql.NpgsqlParameter __np_filter) __np_filter.NpgsqlDbType = global::NpgsqlTypes.NpgsqlDbType.Jsonb;
                 __cmd.Parameters.Add(__p_filter);
                 await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-                var __elem0 = new global::System.Collections.Generic.List<global::TestApp.PostRow>();
+                var __elem0 = new global::System.Collections.Generic.List<global::TestApp.PostRow>(global::System.Threading.Volatile.Read(ref __zaoListHint0_SearchAsync_0));
                 while (await __reader.ReadAsync(ct).ConfigureAwait(false))
                 {
                     try
@@ -125,6 +129,7 @@ partial class Repo
                         return null;
                     }
                 }
+                global::System.Threading.Volatile.Write(ref __zaoListHint0_SearchAsync_0, __elem0.Count < 1024 ? __elem0.Count : 1024);
 
                 if (!await __reader.NextResultAsync(ct).ConfigureAwait(false))
                     throw new global::ZeroAlloc.ORM.ZeroAllocOrmMaterializationException("Expected 2 result sets; got " + 1 + ".");
@@ -158,6 +163,9 @@ partial class Repo
         }
     }
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint1_SearchBatchedAsync_0;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<(global::System.Collections.Generic.List<global::TestApp.PostRow> Posts, int Total)> SearchBatchedAsync(string @filter, global::System.Threading.CancellationToken @ct)
     {
@@ -187,7 +195,7 @@ partial class Repo
             __batch.BatchCommands.Add(__cmd1);
 
             await using var __reader = await __batch.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __elem0 = new global::System.Collections.Generic.List<global::TestApp.PostRow>();
+            var __elem0 = new global::System.Collections.Generic.List<global::TestApp.PostRow>(global::System.Threading.Volatile.Read(ref __zaoListHint1_SearchBatchedAsync_0));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -213,6 +221,7 @@ partial class Repo
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint1_SearchBatchedAsync_0, __elem0.Count < 1024 ? __elem0.Count : 1024);
 
             if (!await __reader.NextResultAsync(ct).ConfigureAwait(false))
                 throw new global::ZeroAlloc.ORM.ZeroAllocOrmMaterializationException("Expected 2 result sets; got " + 1 + ".");

@@ -6,6 +6,9 @@ namespace TestApp;
 
 partial class Repo
 {
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_GetOrderWithLinesAsync_1;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<(global::TestApp.OrderRow Head, global::System.Collections.Generic.IReadOnlyList<global::TestApp.OrderLineRow> Lines)?> GetOrderWithLinesAsync(int @id, global::System.Threading.CancellationToken @ct)
     {
@@ -53,7 +56,7 @@ partial class Repo
 
             if (!await __reader.NextResultAsync(ct).ConfigureAwait(false))
                 throw new global::ZeroAlloc.ORM.ZeroAllocOrmMaterializationException("Expected 2 result sets; got " + 1 + ".");
-            var __elem1 = new global::System.Collections.Generic.List<global::TestApp.OrderLineRow>();
+            var __elem1 = new global::System.Collections.Generic.List<global::TestApp.OrderLineRow>(global::System.Threading.Volatile.Read(ref __zaoListHint0_GetOrderWithLinesAsync_1));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -82,6 +85,7 @@ partial class Repo
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_GetOrderWithLinesAsync_1, __elem1.Count < 1024 ? __elem1.Count : 1024);
             return (__elem0, __elem1);
         }
         finally

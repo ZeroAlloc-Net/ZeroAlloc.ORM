@@ -9,6 +9,9 @@ partial class ReviewStore
     // LINQ: ReviewStore.ReviewedQuery
     private const string __sql0_Reviewed = "SELECT \"Id\", \"Review_Reviewer\" FROM \"ReviewedRequests\" WHERE NOT (\"Review_Reviewer\" IS NULL AND \"Review_Approved\" IS NULL) AND \"Review_Approved\"";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Reviewed;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.ReviewLine>> Reviewed(global::System.Threading.CancellationToken @ct)
     {
@@ -20,7 +23,7 @@ partial class ReviewStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql0_Reviewed;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.ReviewLine>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.ReviewLine>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Reviewed));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -44,6 +47,7 @@ partial class ReviewStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Reviewed, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -54,6 +58,9 @@ partial class ReviewStore
 
     // LINQ: ReviewStore.UnreviewedQuery
     private const string __sql1_Unreviewed = "SELECT \"Id\", \"Review_Reviewer\" FROM \"ReviewedRequests\" WHERE (\"Review_Reviewer\" IS NULL AND \"Review_Approved\" IS NULL)";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint1_Unreviewed;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.ReviewLine>> Unreviewed(global::System.Threading.CancellationToken @ct)
@@ -66,7 +73,7 @@ partial class ReviewStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql1_Unreviewed;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.ReviewLine>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.ReviewLine>(global::System.Threading.Volatile.Read(ref __zaoListHint1_Unreviewed));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -90,6 +97,7 @@ partial class ReviewStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint1_Unreviewed, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

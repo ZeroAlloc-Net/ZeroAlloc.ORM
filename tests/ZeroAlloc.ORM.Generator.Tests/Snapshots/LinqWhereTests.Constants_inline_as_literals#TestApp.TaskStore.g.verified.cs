@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.FindQuery
     private const string __sql0_Find = "SELECT \"Id\", \"Title\" FROM \"Tasks\" WHERE \"Status\" = 1 AND \"Title\" <> 'it''s' AND \"Order\" > 3 AND \"Ratio\" < 0.5 AND \"IsActive\" = TRUE AND \"Origin\" = 'Imported' AND \"Kind\" = 'Feature' AND \"PreviousKind\" <> 1";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Find;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.TaskSummary>> Find(global::System.Threading.CancellationToken @ct)
     {
@@ -20,7 +23,7 @@ partial class TaskStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql0_Find;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSummary>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSummary>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Find));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -46,6 +49,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Find, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
