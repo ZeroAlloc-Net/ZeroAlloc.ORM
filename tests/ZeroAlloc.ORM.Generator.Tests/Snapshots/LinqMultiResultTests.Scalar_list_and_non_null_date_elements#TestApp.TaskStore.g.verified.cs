@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.TokensQuery
     private const string __sql0_Tokens = "SELECT \"InputTokens\" FROM \"Executions\" WHERE \"TaskId\" = @id ORDER BY \"ExecutedAt\";\nSELECT max(\"ExecutedAt\") FROM \"Executions\" WHERE \"TaskId\" = @id";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Tokens_0;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<(global::System.Collections.Generic.List<int> Tokens, global::System.DateTime Last)> Tokens(global::System.Guid @id, global::System.Threading.CancellationToken @ct)
     {
@@ -25,7 +28,7 @@ partial class TaskStore
             __p_id.Value = @id;
             __cmd.Parameters.Add(__p_id);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __elem0 = new global::System.Collections.Generic.List<int>();
+            var __elem0 = new global::System.Collections.Generic.List<int>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Tokens_0));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -47,6 +50,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Tokens_0, __elem0.Count < 1024 ? __elem0.Count : 1024);
 
             if (!await __reader.NextResultAsync(ct).ConfigureAwait(false))
                 throw new global::ZeroAlloc.ORM.ZeroAllocOrmMaterializationException("Expected 2 result sets; got " + 1 + ".");

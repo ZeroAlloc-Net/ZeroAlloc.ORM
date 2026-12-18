@@ -9,6 +9,9 @@ partial class ExecutionStore
     // LINQ: ExecutionStore.ByExecutedDayQuery
     private const string __sql0_ByExecutedDay = "SELECT date_trunc('day', \"ExecutedAt\", 'UTC'), count(*)::int FROM \"Executions\" GROUP BY date_trunc('day', \"ExecutedAt\", 'UTC')";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_ByExecutedDay;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.DayCount>> ByExecutedDay(global::System.Threading.CancellationToken @ct)
     {
@@ -20,7 +23,7 @@ partial class ExecutionStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql0_ByExecutedDay;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.DayCount>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.DayCount>(global::System.Threading.Volatile.Read(ref __zaoListHint0_ByExecutedDay));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -46,6 +49,7 @@ partial class ExecutionStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_ByExecutedDay, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -56,6 +60,9 @@ partial class ExecutionStore
 
     // LINQ: ExecutionStore.ByStartedDayQuery
     private const string __sql1_ByStartedDay = "SELECT date_trunc('day', \"StartedAt\"), count(*)::int FROM \"Executions\" GROUP BY date_trunc('day', \"StartedAt\") ORDER BY date_trunc('day', \"StartedAt\")";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint1_ByStartedDay;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.DayCount>> ByStartedDay(global::System.Threading.CancellationToken @ct)
@@ -68,7 +75,7 @@ partial class ExecutionStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql1_ByStartedDay;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.DayCount>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.DayCount>(global::System.Threading.Volatile.Read(ref __zaoListHint1_ByStartedDay));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -94,6 +101,7 @@ partial class ExecutionStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint1_ByStartedDay, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

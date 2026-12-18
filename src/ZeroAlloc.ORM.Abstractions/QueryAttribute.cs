@@ -27,7 +27,9 @@ public sealed class QueryAttribute(string sql) : Attribute
     /// <summary>
     /// How many rows the method usually returns, for a method that returns a list. The generated list is
     /// created with this capacity, so a result of up to that many rows never grows it. Zero, the default,
-    /// leaves the list unsized, which grows as rows arrive.
+    /// creates the list with the row count of the method's previous call, capped at 1024, so a repeated
+    /// query grows its list on the first call only. The returned list can then have a capacity above its
+    /// <c>Count</c>.
     /// </summary>
     /// <remarks>
     /// The hint is capped at 1024, so a large value that is usually left unfilled does not allocate a large

@@ -9,6 +9,9 @@ partial class RequestStore
     // LINQ: RequestStore.FailedQuery
     private const string __sql0_Failed = "SELECT \"Id\", \"RepositoryUrl\", \"Outcome_PullRequestUrl\", \"Location_StartLine\" FROM \"AnalysisRequests\" WHERE \"Repository_Platform\" = @platform AND (\"Repository_Branch\" = @branch OR (\"Repository_Branch\" IS NULL AND @branch IS NULL)) AND \"Outcome_HasFailedValidation\" = TRUE ORDER BY \"Location_StartLine\" NULLS FIRST, \"FilePath\"";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Failed;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.RequestLine>> Failed(global::TestApp.RepositoryPlatform @platform, string? @branch, global::System.Threading.CancellationToken @ct)
     {
@@ -30,7 +33,7 @@ partial class RequestStore
             __p_branch.Value = (object?)@branch ?? global::System.DBNull.Value;
             __cmd.Parameters.Add(__p_branch);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.RequestLine>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.RequestLine>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Failed));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -58,6 +61,7 @@ partial class RequestStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Failed, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

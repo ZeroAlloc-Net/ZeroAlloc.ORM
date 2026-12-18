@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.SiblingsQuery
     private const string __sql0_Siblings = "SELECT t0.\"Id\", t1.\"Id\", t1.\"Kind\" FROM \"Tasks\" AS t0 INNER JOIN \"Tasks\" AS t1 ON t0.\"ProjectId\" = t1.\"ProjectId\" WHERE t0.\"Id\" <> t1.\"Id\" ORDER BY t1.\"Order\"";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Siblings;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.TaskSibling>> Siblings(global::System.Threading.CancellationToken @ct)
     {
@@ -20,7 +23,7 @@ partial class TaskStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql0_Siblings;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSibling>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSibling>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Siblings));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -49,6 +52,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Siblings, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

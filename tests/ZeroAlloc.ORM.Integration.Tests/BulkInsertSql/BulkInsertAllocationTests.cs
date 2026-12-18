@@ -20,6 +20,9 @@ public class BulkInsertAllocationTests
     private const int RowCount = 2 * ChunkSize;
     private const int Iterations = 20;
 
+    // #326 follow-up — a full chunk and a partial one, whose SQL is the full chunk's cut short.
+    private const int TailRows = 7;
+
     // #351 — spelled as the SQL writes them, as the emitted loop binds them on Sqlite.
     private static readonly string[] CodeNames = Names("@Code_");
     private static readonly string[] LabelNames = Names("@Label_");
@@ -59,10 +62,48 @@ public class BulkInsertAllocationTests
         }
     }
 
+    // A partial last chunk must not build its SQL text on every call: the emitted loop caches
+    // the text per row count, so from the second call on it allocates exactly what a hand-written
+    // loop with the tail built once does. The equality is exact, so a rebuilt tail, which is
+    // 1,800 characters here and about 27 KB for a wide table, fails it.
+    [Fact]
+    public async Task A_partial_last_chunk_allocates_no_sql_text_of_its_own()
+    {
+        var fx = new SqliteFixture();
+        await using (fx.ConfigureAwait(false))
+        {
+            await fx.InitializeAsync().ConfigureAwait(false);
+            await fx.ExecuteDdlAsync("CREATE TABLE Labels (Code TEXT NOT NULL, Label TEXT NOT NULL);").ConfigureAwait(false);
+
+            var repo = new LabelBulkInsertRepo(fx.Connection);
+            const int rowCount = ChunkSize + TailRows;
+            var rows = new LabelRow[rowCount];
+            for (var i = 0; i < rows.Length; i++)
+            {
+                var n = i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                rows[i] = new LabelRow("C" + n, "L" + n);
+            }
+
+            var connection = fx.Connection;
+            var tailSql = BuildSql(TailRows);
+            ValueTask<int> Baseline() => new(HandWrittenInsertAsync(connection, rows, CancellationToken.None, tailSql));
+            ValueTask<int> Emitted() => new(repo.InsertAsync(rows, CancellationToken.None));
+
+            var baselineBytes = AllocationGate.MeasureBytesPerCallValueTask(Iterations, Baseline);
+            var emittedBytes = AllocationGate.MeasureBytesPerCallValueTask(Iterations, Emitted);
+            TestContext.Current.TestOutputHelper?.WriteLine(
+                $"{rowCount} rows: hand-written {baselineBytes} B/call, emitted {emittedBytes} B/call");
+
+            emittedBytes.Should().Be(baselineBytes, "the emitted loop should build no SQL text of its own for the tail");
+
+            (await Emitted().ConfigureAwait(false)).Should().Be(rowCount);
+        }
+    }
+
     // The emitted chunk loop, with the SQL and the parameter names it binds
     // built once. Everything it allocates is the provider's.
     private static async Task<int> HandWrittenInsertAsync(
-        IAsyncDbConnection connection, LabelRow[] rows, CancellationToken ct)
+        IAsyncDbConnection connection, LabelRow[] rows, CancellationToken ct, string? tailSql = null)
     {
         var total = 0;
         var offset = 0;
@@ -73,7 +114,7 @@ public class BulkInsertAllocationTests
             var cmd = connection.CreateCommand();
             await using (cmd.ConfigureAwait(false))
             {
-                cmd.CommandText = FullChunkSql;
+                cmd.CommandText = thisChunk == ChunkSize ? FullChunkSql : tailSql!;
                 for (var i = 0; i < thisChunk; i++)
                 {
                     var row = rows[offset + i];
@@ -104,10 +145,12 @@ public class BulkInsertAllocationTests
         return names;
     }
 
-    private static string BuildFullChunkSql()
+    private static string BuildFullChunkSql() => BuildSql(ChunkSize);
+
+    private static string BuildSql(int rows)
     {
         var sb = new StringBuilder("INSERT INTO Labels (Code, Label) VALUES ");
-        for (var i = 0; i < ChunkSize; i++)
+        for (var i = 0; i < rows; i++)
         {
             if (i > 0) sb.Append(", ");
             sb.Append('(').Append(CodeNames[i]).Append(", ").Append(LabelNames[i]).Append(')');

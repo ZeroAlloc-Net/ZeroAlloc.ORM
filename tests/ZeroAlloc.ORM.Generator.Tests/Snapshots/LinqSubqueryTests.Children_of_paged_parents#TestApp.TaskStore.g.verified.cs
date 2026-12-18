@@ -9,6 +9,12 @@ partial class TaskStore
     // LINQ: TaskStore.PageQuery
     private const string __sql0_Page = "SELECT \"Id\", \"Title\" FROM \"Tasks\" ORDER BY \"CreatedAt\" DESC, \"Id\" LIMIT GREATEST(@take, 0) OFFSET GREATEST(@skip, 0);\nSELECT \"Id\", \"TaskId\", \"InputTokens\" FROM \"Executions\" WHERE \"TaskId\" IN (SELECT \"Id\" FROM \"Tasks\" ORDER BY \"CreatedAt\" DESC, \"Id\" LIMIT GREATEST(@take, 0) OFFSET GREATEST(@skip, 0)) ORDER BY \"ExecutedAt\", \"Id\"";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Page_0;
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Page_1;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<(global::System.Collections.Generic.List<global::TestApp.TaskHead> Tasks, global::System.Collections.Generic.List<global::TestApp.ExecutionLine> Executions)> Page(int @skip, int @take, global::System.Threading.CancellationToken @ct)
     {
@@ -30,7 +36,7 @@ partial class TaskStore
             __p_take.Value = @take;
             __cmd.Parameters.Add(__p_take);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __elem0 = new global::System.Collections.Generic.List<global::TestApp.TaskHead>();
+            var __elem0 = new global::System.Collections.Generic.List<global::TestApp.TaskHead>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Page_0));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -56,10 +62,11 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Page_0, __elem0.Count < 1024 ? __elem0.Count : 1024);
 
             if (!await __reader.NextResultAsync(ct).ConfigureAwait(false))
                 throw new global::ZeroAlloc.ORM.ZeroAllocOrmMaterializationException("Expected 2 result sets; got " + 1 + ".");
-            var __elem1 = new global::System.Collections.Generic.List<global::TestApp.ExecutionLine>();
+            var __elem1 = new global::System.Collections.Generic.List<global::TestApp.ExecutionLine>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Page_1));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -88,6 +95,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Page_1, __elem1.Count < 1024 ? __elem1.Count : 1024);
             return (__elem0, __elem1);
         }
         finally

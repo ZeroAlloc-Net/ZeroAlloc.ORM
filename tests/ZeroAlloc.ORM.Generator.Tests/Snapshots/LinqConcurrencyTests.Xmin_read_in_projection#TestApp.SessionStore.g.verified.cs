@@ -62,6 +62,9 @@ partial class SessionStore
     // LINQ: SessionStore.JoinedQuery
     private const string __sql1_GetJoined = "SELECT t0.\"Id\", t1.\"xmin\" FROM \"Tasks\" AS t0 INNER JOIN \"AgentSessions\" AS t1 ON t0.\"Id\" = t1.\"Id\"";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint1_GetJoined;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.TaskVersion>> GetJoined(global::System.Threading.CancellationToken @ct)
     {
@@ -73,7 +76,7 @@ partial class SessionStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql1_GetJoined;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskVersion>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskVersion>(global::System.Threading.Volatile.Read(ref __zaoListHint1_GetJoined));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -99,6 +102,7 @@ partial class SessionStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint1_GetJoined, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

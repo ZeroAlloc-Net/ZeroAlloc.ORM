@@ -9,6 +9,9 @@ partial class ExecutionStore
     // LINQ: ExecutionStore.FirstInStageQuery
     private const string __sql0_FirstInStage = "SELECT \"Id\", \"TaskId\", \"InputTokens\" FROM \"Executions\" WHERE \"TaskId\" IN (SELECT \"Id\" FROM \"Tasks\" WHERE \"Stage\" = @stage ORDER BY \"ParentId\" NULLS FIRST, \"Id\" LIMIT GREATEST(@take, 0))";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_FirstInStage;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.ExecutionLine>> FirstInStage(global::TestApp.Stage @stage, int @take, global::System.Threading.CancellationToken @ct)
     {
@@ -30,7 +33,7 @@ partial class ExecutionStore
             __p_take.Value = @take;
             __cmd.Parameters.Add(__p_take);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.ExecutionLine>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.ExecutionLine>(global::System.Threading.Volatile.Read(ref __zaoListHint0_FirstInStage));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -59,6 +62,7 @@ partial class ExecutionStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_FirstInStage, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.TaggedQuery
     private const string __sql0_Tag = "SELECT \"Id\", @label, @r, 42, TRUE, 'it''s', NULL, 1, 'Imported', 0.5 FROM \"Tasks\"";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Tag;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.Tagged>> Tag(string @label, int @rank, global::System.Threading.CancellationToken @ct)
     {
@@ -30,7 +33,7 @@ partial class TaskStore
             __p_rank.Value = @rank;
             __cmd.Parameters.Add(__p_rank);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.Tagged>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.Tagged>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Tag));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -78,6 +81,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Tag, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
