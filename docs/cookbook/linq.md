@@ -13,6 +13,36 @@ of `SaveChanges`, `[LinqCommand]` updates and deletes rows in one statement, opt
 row's version, see [Set-based writes](#set-based-writes) and
 [Optimistic concurrency](#optimistic-concurrency). [Row locks](#row-locks) covers `FOR UPDATE`.
 
+## Queries that vary at runtime
+
+The SQL is a constant in the generated method, so the generator has to see the whole query at build
+time, to check it and to render it. Values can change from call to call; the shape of the query
+cannot.
+
+What can vary:
+
+- **Optional filters**, such as a search screen's: `p == null || ...` and `WhereIf` in one statement,
+  see [Optional filters](#optional-filters). A `bool` switch works too:
+  `Where(t => !activeOnly || t.IsActive)`.
+- **Nullable and array parameters.** A nullable parameter binds as `NULL`. An array parameter matches
+  with `ids.Contains(t.Id)`, however many values it holds, and a nullable one can be optional:
+  `ids == null || ids.Contains(t.Id)`. See [Predicates](#predicates).
+- **The page**, through `Skip` and `Take` with `int` parameters. Apply a default page size in the
+  caller: an `int?`, or an expression such as `take ?? 20`, is not supported.
+
+What cannot:
+
+- **The sort column or direction.** `OrderBy` takes a fixed column, so a key such as
+  `byTitle ? t.Title : t.Note` reports [ZAO102](../diagnostics/ZAO102.md), and so does a chain that a
+  ternary picks. Write one method per order, or see
+  [#494](https://github.com/ZeroAlloc-Net/ZeroAlloc.ORM/issues/494).
+- **A query built at runtime**, such as a filter tree of any depth or a filter added by a helper
+  method. A chain built through locals or `if` branches reports
+  [ZAO100](../diagnostics/ZAO100.md), and a call to your own method inside the chain reports ZAO102.
+  Composing queries this way is a non-goal of generating them at compile time, not a missing operator.
+
+For those, write a `[Query]` by hand, or use a runtime query builder next to ZeroAlloc.ORM.
+
 ## Install
 
 ```bash
@@ -1250,4 +1280,7 @@ Write any of these as a raw `[Query]` or `[Command]`:
 - Selecting one typed id or value object, such as `Select(t => t.ProjectId)` (ZAO107), and one
   selected value as `Task<T?>` (ZAO112). Project into a one-member record, or read the list.
 - `Skip` and `Take` after `Select` (ZAO102). Put them before it.
+- A sort column or direction chosen at runtime (ZAO102, or ZAO100 when `if` branches pick it),
+  tracked in [#494](https://github.com/ZeroAlloc-Net/ZeroAlloc.ORM/issues/494), see
+  [Queries that vary at runtime](#queries-that-vary-at-runtime).
 - Dialects other than PostgreSQL (ZAO108).
