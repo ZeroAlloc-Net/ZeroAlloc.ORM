@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.3](https://github.com/ZeroAlloc-Net/ZeroAlloc.ORM/compare/v3.0.2...v3.0.3) (2026-12-30)
+
+
+### Performance Improvements
+
+* size unsized lists from the last call and cache bulk insert tail sql ([#536](https://github.com/ZeroAlloc-Net/ZeroAlloc.ORM/issues/536)) ([036da12](https://github.com/ZeroAlloc-Net/ZeroAlloc.ORM/commit/036da128e749ca5f38346ee841abffca2471b5ee))
+
 ## [3.0.2](https://github.com/ZeroAlloc-Net/ZeroAlloc.ORM/compare/v3.0.1...v3.0.2) (2026-11-28)
 
 
