@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.FindQuery
     private const string __sql0_Find = "SELECT \"Id\", @kind FROM \"Tasks\" WHERE \"Kind\" = @kind AND ((@other IS NOT NULL) IS NOT TRUE OR ((\"Kind\" <> @other OR @other IS NULL)))";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Find;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.TaskStore.KindRow>> Find(global::TestApp.WorkKind @kind, global::TestApp.WorkKind? @other, global::System.Threading.CancellationToken @ct)
     {
@@ -30,7 +33,7 @@ partial class TaskStore
             __p_other.Value = (object?)@other?.ToString() ?? global::System.DBNull.Value;
             __cmd.Parameters.Add(__p_other);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskStore.KindRow>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskStore.KindRow>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Find));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -56,6 +59,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Find, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

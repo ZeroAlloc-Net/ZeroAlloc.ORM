@@ -6,6 +6,12 @@ namespace TestApp;
 
 partial class Repo
 {
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_GetAllAsync_0;
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_GetAllAsync_1;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<(global::System.Collections.Generic.IReadOnlyList<global::TestApp.Customer> Customers, global::System.Collections.Generic.IReadOnlyList<global::TestApp.Supplier> Suppliers)?> GetAllAsync(global::System.Threading.CancellationToken @ct)
     {
@@ -17,7 +23,7 @@ partial class Repo
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = "SELECT Id, Name, Nickname FROM Customers; SELECT Id, Name FROM Suppliers;";
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __elem0 = new global::System.Collections.Generic.List<global::TestApp.Customer>();
+            var __elem0 = new global::System.Collections.Generic.List<global::TestApp.Customer>(global::System.Threading.Volatile.Read(ref __zaoListHint0_GetAllAsync_0));
             var __elem0_Id_ord = __reader.GetOrdinal("Id");
             var __elem0_Name_ord = __reader.GetOrdinal("Name");
             var __elem0_Nickname_ord = __reader.GetOrdinal("Nickname");
@@ -47,10 +53,11 @@ partial class Repo
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_GetAllAsync_0, __elem0.Count < 1024 ? __elem0.Count : 1024);
 
             if (!await __reader.NextResultAsync(ct).ConfigureAwait(false))
                 throw new global::ZeroAlloc.ORM.ZeroAllocOrmMaterializationException("Expected 2 result sets; got " + 1 + ".");
-            var __elem1 = new global::System.Collections.Generic.List<global::TestApp.Supplier>();
+            var __elem1 = new global::System.Collections.Generic.List<global::TestApp.Supplier>(global::System.Threading.Volatile.Read(ref __zaoListHint0_GetAllAsync_1));
             var __elem1_Id_ord = __reader.GetOrdinal("Id");
             var __elem1_Name_ord = __reader.GetOrdinal("Name");
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
@@ -78,6 +85,7 @@ partial class Repo
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_GetAllAsync_1, __elem1.Count < 1024 ? __elem1.Count : 1024);
             return (__elem0, __elem1);
         }
         finally

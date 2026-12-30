@@ -17,4 +17,12 @@ public sealed partial class PostgresWorkloadRepo(IAsyncDbConnection connection)
     [Query(WorkloadSql.MultiResult, Batch = BatchMode.Auto)]
     public partial Task<(OrderRow Head, IReadOnlyList<OrderLineRow> Lines)?> GetOrderWithLinesAsync(
         int id, CancellationToken ct);
+
+    // Finding 2 and 3 of the 2026-12 perf audit — the buffered list shape, sized and unsized.
+    // ExpectedRows is WorkloadSql.MultiRowCount; an attribute argument cannot be a runtime value.
+    [Query(WorkloadSql.MultiRowRead, ExpectedRows = 200)]
+    public partial Task<List<OrderRow>> GetSizedAsync(CancellationToken ct);
+
+    [Query(WorkloadSql.MultiRowRead)]
+    public partial Task<List<OrderRow>> GetUnsizedAsync(CancellationToken ct);
 }

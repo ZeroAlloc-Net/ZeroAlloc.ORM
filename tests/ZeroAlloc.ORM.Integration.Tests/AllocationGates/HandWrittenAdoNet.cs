@@ -4,8 +4,9 @@ namespace ZeroAlloc.ORM.Integration.Tests.AllocationGates;
 
 // #351 — the gated workloads written by hand against the provider's own DbConnection,
 // as the benchmark suite's HandWrittenAdoNet rows are. `names` are spelled the way the
-// provider resolves for free; see WorkloadNames. The list is unsized, as the
-// generated code's is, because neither knows the row count in advance.
+// provider resolves for free; see WorkloadNames. The lists are sized to the rows the
+// workload returns: the generated code's unsized list sizes itself from the row count of its
+// previous call, which is the same number on every call of a gate.
 internal static class HandWrittenAdoNet
 {
     public static async Task<OrderRow?> GetByIdAsync(DbConnection connection, WorkloadNames names, int id)
@@ -53,7 +54,7 @@ internal static class HandWrittenAdoNet
                 if (!await reader.ReadAsync().ConfigureAwait(false)) return null;
                 var head = new OrderRow(reader.GetInt32(0), reader.GetInt32(1), reader.GetDecimal(2));
                 await reader.NextResultAsync().ConfigureAwait(false);
-                var lines = new List<OrderLineRow>();
+                var lines = new List<OrderLineRow>(WorkloadSql.LineCount);
                 while (await reader.ReadAsync().ConfigureAwait(false))
                 {
                     lines.Add(new OrderLineRow(reader.GetInt32(0), reader.GetInt32(1), reader.GetString(2), reader.GetInt32(3)));

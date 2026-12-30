@@ -9,6 +9,9 @@ partial class ReadingStore
     // LINQ: ReadingStore.AfterQuery
     private const string __sql0_After = "SELECT \"Id\", \"TakenAt\" FROM \"Readings\" WHERE (\"TakenAt\", \"Id\") > (@afterAt, @afterId) ORDER BY \"TakenAt\", \"Id\"";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_After;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.ReadingLine>> After(global::System.DateTime @afterAt, global::System.Guid @afterId, global::System.Threading.CancellationToken @ct)
     {
@@ -30,7 +33,7 @@ partial class ReadingStore
             __p_afterId.Value = @afterId;
             __cmd.Parameters.Add(__p_afterId);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.ReadingLine>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.ReadingLine>(global::System.Threading.Volatile.Read(ref __zaoListHint0_After));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -54,6 +57,7 @@ partial class ReadingStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_After, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

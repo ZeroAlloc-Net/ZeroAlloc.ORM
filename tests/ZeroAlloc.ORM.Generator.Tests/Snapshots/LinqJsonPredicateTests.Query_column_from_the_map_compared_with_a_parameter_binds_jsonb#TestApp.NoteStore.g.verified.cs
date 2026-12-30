@@ -9,6 +9,9 @@ partial class NoteStore
     // LINQ: NoteStore.ByBodyQuery
     private const string __sql0_ByBody = "SELECT \"Id\", \"Title\" FROM \"Notes\" WHERE \"Body\" = @doc";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_ByBody;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.NoteLine>> ByBody(string @doc, global::System.Threading.CancellationToken @ct)
     {
@@ -26,7 +29,7 @@ partial class NoteStore
             if (__p_doc is global::Npgsql.NpgsqlParameter __np_doc) __np_doc.NpgsqlDbType = global::NpgsqlTypes.NpgsqlDbType.Jsonb;
             __cmd.Parameters.Add(__p_doc);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.NoteLine>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.NoteLine>(global::System.Threading.Volatile.Read(ref __zaoListHint0_ByBody));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -50,6 +53,7 @@ partial class NoteStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_ByBody, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

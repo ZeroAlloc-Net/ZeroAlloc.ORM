@@ -9,6 +9,9 @@ partial class SessionStore
     // LINQ: SessionStore.WithSessionsQuery
     private const string __sql0_WithSessions = "SELECT \"Id\", \"xmin\" FROM \"Tasks\" WHERE \"Id\" = @id LIMIT 1;\nSELECT \"Id\", \"TurnCount\", \"xmin\" FROM \"AgentSessions\" WHERE \"Id\" = @id";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_WithSessions_1;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<(global::TestApp.TaskVersion? Task, global::System.Collections.Generic.List<global::TestApp.SessionVersion> Sessions)> WithSessions(global::System.Guid @id, global::System.Threading.CancellationToken @ct)
     {
@@ -54,7 +57,7 @@ partial class SessionStore
 
             if (!await __reader.NextResultAsync(ct).ConfigureAwait(false))
                 throw new global::ZeroAlloc.ORM.ZeroAllocOrmMaterializationException("Expected 2 result sets; got " + 1 + ".");
-            var __elem1 = new global::System.Collections.Generic.List<global::TestApp.SessionVersion>();
+            var __elem1 = new global::System.Collections.Generic.List<global::TestApp.SessionVersion>(global::System.Threading.Volatile.Read(ref __zaoListHint0_WithSessions_1));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -83,6 +86,7 @@ partial class SessionStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_WithSessions_1, __elem1.Count < 1024 ? __elem1.Count : 1024);
             return (__elem0, __elem1);
         }
         finally

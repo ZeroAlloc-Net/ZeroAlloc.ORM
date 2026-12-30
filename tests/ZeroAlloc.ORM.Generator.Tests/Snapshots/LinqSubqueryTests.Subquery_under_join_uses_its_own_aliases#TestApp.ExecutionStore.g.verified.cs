@@ -9,6 +9,9 @@ partial class ExecutionStore
     // LINQ: ExecutionStore.InProjectQuery
     private const string __sql0_InProject = "SELECT t0.\"Id\", t0.\"TaskId\", t0.\"InputTokens\" FROM \"Executions\" AS t0 INNER JOIN \"Tasks\" AS t1 ON t0.\"TaskId\" = t1.\"Id\" WHERE t1.\"Id\" IN (SELECT s0.\"Id\" FROM \"Tasks\" AS s0 INNER JOIN \"Projects\" AS s1 ON s0.\"ProjectId\" = s1.\"Id\" WHERE s1.\"Name\" = @name) AND t0.\"TaskId\" IN (SELECT \"Id\" FROM \"Tasks\" WHERE \"Title\" = @title)";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_InProject;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.ExecutionLine>> InProject(string @name, string @title, global::System.Threading.CancellationToken @ct)
     {
@@ -30,7 +33,7 @@ partial class ExecutionStore
             __p_title.Value = @title;
             __cmd.Parameters.Add(__p_title);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.ExecutionLine>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.ExecutionLine>(global::System.Threading.Volatile.Read(ref __zaoListHint0_InProject));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -59,6 +62,7 @@ partial class ExecutionStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_InProject, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

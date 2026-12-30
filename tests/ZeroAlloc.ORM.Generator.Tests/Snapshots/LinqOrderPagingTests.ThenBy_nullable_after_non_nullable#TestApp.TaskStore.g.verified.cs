@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.ByQuery
     private const string __sql0_By = "SELECT \"Id\", \"Title\" FROM \"Tasks\" ORDER BY \"CreatedAt\", \"DueAt\" NULLS FIRST, \"Order\" DESC";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_By;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.TaskSummary>> By(global::System.Threading.CancellationToken @ct)
     {
@@ -20,7 +23,7 @@ partial class TaskStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql0_By;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSummary>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSummary>(global::System.Threading.Volatile.Read(ref __zaoListHint0_By));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -46,6 +49,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_By, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

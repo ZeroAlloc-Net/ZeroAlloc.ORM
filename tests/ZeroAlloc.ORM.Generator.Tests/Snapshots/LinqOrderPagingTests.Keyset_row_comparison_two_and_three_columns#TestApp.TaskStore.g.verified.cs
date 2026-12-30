@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.AfterQuery
     private const string __sql0_After = "SELECT \"Id\", \"Title\" FROM \"Tasks\" WHERE (\"CreatedAt\", \"Id\") > (@afterAt, @afterId) ORDER BY \"CreatedAt\", \"Id\" LIMIT GREATEST(@take, 0)";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_After;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.TaskSummary>> After(global::System.DateTimeOffset @afterAt, global::System.Guid @afterId, int @take, global::System.Threading.CancellationToken @ct)
     {
@@ -35,7 +38,7 @@ partial class TaskStore
             __p_take.Value = @take;
             __cmd.Parameters.Add(__p_take);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSummary>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSummary>(global::System.Threading.Volatile.Read(ref __zaoListHint0_After));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -61,6 +64,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_After, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -71,6 +75,9 @@ partial class TaskStore
 
     // LINQ: TaskStore.BeforeQuery
     private const string __sql1_Before = "SELECT \"Id\", \"Title\" FROM \"Tasks\" WHERE \"IsActive\" AND (\"Status\", \"Order\", \"Id\") < (1, @order, @id) ORDER BY \"Status\" DESC, \"Order\" DESC, \"Id\" DESC";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint1_Before;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.TaskSummary>> Before(int @order, global::System.Guid @id, global::System.Threading.CancellationToken @ct)
@@ -93,7 +100,7 @@ partial class TaskStore
             __p_id.Value = @id;
             __cmd.Parameters.Add(__p_id);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSummary>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSummary>(global::System.Threading.Volatile.Read(ref __zaoListHint1_Before));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -119,6 +126,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint1_Before, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -129,6 +137,9 @@ partial class TaskStore
 
     // LINQ: TaskStore.AtLeastQuery
     private const string __sql2_AtLeast = "SELECT \"Id\", \"Title\" FROM \"Tasks\" WHERE (@at, 3) <= (\"CreatedAt\", \"Order\") ORDER BY \"CreatedAt\"";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint2_AtLeast;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.TaskSummary>> AtLeast(global::System.DateTimeOffset @at, global::System.Threading.CancellationToken @ct)
@@ -146,7 +157,7 @@ partial class TaskStore
             __p_at.Value = @at;
             __cmd.Parameters.Add(__p_at);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSummary>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSummary>(global::System.Threading.Volatile.Read(ref __zaoListHint2_AtLeast));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -172,6 +183,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint2_AtLeast, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -182,6 +194,9 @@ partial class TaskStore
 
     // LINQ: TaskStore.UpToQuery
     private const string __sql3_UpTo = "SELECT \"Id\", \"Title\" FROM \"Tasks\" WHERE (\"Size\", \"Title\", \"Order\") >= (@size, 'm', 0) ORDER BY \"Size\"";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint3_UpTo;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.TaskSummary>> UpTo(long @size, global::System.Threading.CancellationToken @ct)
@@ -199,7 +214,7 @@ partial class TaskStore
             __p_size.Value = @size;
             __cmd.Parameters.Add(__p_size);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSummary>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSummary>(global::System.Threading.Volatile.Read(ref __zaoListHint3_UpTo));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -225,6 +240,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint3_UpTo, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

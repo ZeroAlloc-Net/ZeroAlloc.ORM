@@ -6,6 +6,9 @@ namespace TestApp;
 
 partial class Repo
 {
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_GetHeadsAndInsertTailAsync_0;
+
     // EmitShape.SprocWithOutputParams — GetHeadsAndInsertTailAsync
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<(global::System.Collections.Generic.IReadOnlyList<global::TestApp.OrderRow> Heads, global::TestApp.OrderRow Tail, int NewOrderId)> GetHeadsAndInsertTailAsync(int @customerId, int @newOrderId, global::System.Threading.CancellationToken @ct)
@@ -31,7 +34,7 @@ partial class Repo
             global::TestApp.OrderRow __elem1 = default!;
             await using (var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))
             {
-                __elem0 = new global::System.Collections.Generic.List<global::TestApp.OrderRow>();
+                __elem0 = new global::System.Collections.Generic.List<global::TestApp.OrderRow>(global::System.Threading.Volatile.Read(ref __zaoListHint0_GetHeadsAndInsertTailAsync_0));
                 while (await __reader.ReadAsync(ct).ConfigureAwait(false))
                 {
                     try
@@ -60,6 +63,7 @@ partial class Repo
                         return null;
                     }
                 }
+                global::System.Threading.Volatile.Write(ref __zaoListHint0_GetHeadsAndInsertTailAsync_0, __elem0.Count < 1024 ? __elem0.Count : 1024);
 
                 if (!await __reader.NextResultAsync(ct).ConfigureAwait(false))
                     throw new global::ZeroAlloc.ORM.ZeroAllocOrmMaterializationException("Expected 2 result sets; got " + 1 + ".");

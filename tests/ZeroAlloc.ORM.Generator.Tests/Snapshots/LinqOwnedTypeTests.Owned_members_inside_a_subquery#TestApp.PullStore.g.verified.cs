@@ -9,6 +9,9 @@ partial class PullStore
     // LINQ: PullStore.AnalyzedQuery
     private const string __sql0_Analyzed = "SELECT \"Id\", \"Number\" FROM \"PullRequests\" WHERE \"RepositoryUrl\" IN (SELECT \"RepositoryUrl\" FROM \"Requests\" WHERE NOT (\"Outcome_PullRequestUrl\" IS NULL AND \"Outcome_HasFailedValidation\" IS NULL) AND \"Repository_Platform\" = @platform)";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Analyzed;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.PullLine>> Analyzed(global::TestApp.RepositoryPlatform @platform, global::System.Threading.CancellationToken @ct)
     {
@@ -25,7 +28,7 @@ partial class PullStore
             __p_platform.Value = @platform.ToString();
             __cmd.Parameters.Add(__p_platform);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.PullLine>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.PullLine>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Analyzed));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -51,6 +54,7 @@ partial class PullStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Analyzed, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -61,6 +65,9 @@ partial class PullStore
 
     // LINQ: PullStore.AnalyzedByTeamQuery
     private const string __sql1_AnalyzedByTeam = "SELECT \"Id\", \"Number\" FROM \"PullRequests\" WHERE \"RepositoryUrl\" IN (SELECT s0.\"RepositoryUrl\" FROM \"Requests\" AS s0 INNER JOIN \"Teams\" AS s1 ON s0.\"TeamId\" = s1.\"Id\" WHERE NOT (s0.\"Outcome_PullRequestUrl\" IS NULL AND s0.\"Outcome_HasFailedValidation\" IS NULL) AND s0.\"Repository_Platform\" = @platform AND s1.\"Name\" = @team)";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint1_AnalyzedByTeam;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.PullLine>> AnalyzedByTeam(global::TestApp.RepositoryPlatform @platform, string @team, global::System.Threading.CancellationToken @ct)
@@ -83,7 +90,7 @@ partial class PullStore
             __p_team.Value = @team;
             __cmd.Parameters.Add(__p_team);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.PullLine>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.PullLine>(global::System.Threading.Volatile.Read(ref __zaoListHint1_AnalyzedByTeam));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -109,6 +116,7 @@ partial class PullStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint1_AnalyzedByTeam, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

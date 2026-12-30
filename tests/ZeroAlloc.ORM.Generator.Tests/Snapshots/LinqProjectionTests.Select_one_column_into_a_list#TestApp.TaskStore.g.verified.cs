@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.TitlesQuery
     private const string __sql0_Titles = "SELECT \"Title\" FROM \"Tasks\"";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Titles;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<string>> Titles(global::System.Threading.CancellationToken @ct)
     {
@@ -20,7 +23,7 @@ partial class TaskStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql0_Titles;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<string>();
+            var __list = new global::System.Collections.Generic.List<string>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Titles));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -43,6 +46,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Titles, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -104,6 +108,9 @@ partial class TaskStore
     // LINQ: TaskStore.DueDatesQuery
     private const string __sql2_DueDates = "SELECT \"DueAt\" FROM \"Tasks\"";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint2_DueDates;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.IList<global::System.DateTimeOffset?>> DueDates(global::System.Threading.CancellationToken @ct)
     {
@@ -115,11 +122,12 @@ partial class TaskStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql2_DueDates;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::System.DateTimeOffset?>();
+            var __list = new global::System.Collections.Generic.List<global::System.DateTimeOffset?>(global::System.Threading.Volatile.Read(ref __zaoListHint2_DueDates));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 __list.Add(__reader.IsDBNull(0) ? (global::System.DateTimeOffset?)null : __reader.GetFieldValue<global::System.DateTimeOffset>(0));
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint2_DueDates, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -130,6 +138,9 @@ partial class TaskStore
 
     // LINQ: TaskStore.StatusesQuery
     private const string __sql3_Statuses = "SELECT \"Status\" FROM \"Tasks\"";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint3_Statuses;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.WorkStatus>> Statuses(global::System.Threading.CancellationToken @ct)
@@ -142,7 +153,7 @@ partial class TaskStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql3_Statuses;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.WorkStatus>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.WorkStatus>(global::System.Threading.Volatile.Read(ref __zaoListHint3_Statuses));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -165,6 +176,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint3_Statuses, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -175,6 +187,9 @@ partial class TaskStore
 
     // LINQ: TaskStore.KindsQuery
     private const string __sql4_Kinds = "SELECT \"Kind\" FROM \"Tasks\"";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint4_Kinds;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.WorkKind>> Kinds(global::System.Threading.CancellationToken @ct)
@@ -187,7 +202,7 @@ partial class TaskStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql4_Kinds;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.WorkKind>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.WorkKind>(global::System.Threading.Volatile.Read(ref __zaoListHint4_Kinds));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -210,6 +225,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint4_Kinds, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -220,6 +236,9 @@ partial class TaskStore
 
     // LINQ: TaskStore.GroupedStatusesQuery
     private const string __sql5_GroupedStatuses = "SELECT \"Status\" FROM \"Tasks\" GROUP BY \"Status\"";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint5_GroupedStatuses;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.WorkStatus>> GroupedStatuses(global::System.Threading.CancellationToken @ct)
@@ -232,7 +251,7 @@ partial class TaskStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql5_GroupedStatuses;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.WorkStatus>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.WorkStatus>(global::System.Threading.Volatile.Read(ref __zaoListHint5_GroupedStatuses));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -255,6 +274,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint5_GroupedStatuses, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

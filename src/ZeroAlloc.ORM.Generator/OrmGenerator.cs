@@ -5906,7 +5906,9 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
                 m = m with { PlaceholderSqlAccessorName = PlaceholderSqlName("__Sql", m, methodIndex) };
                 anyPlaceholderSql = true;
             }
+            m = m with { ListHintName = ListHintFieldName(m, methodIndex) };
             EmitLinqSqlConstant(sb, m);
+            EmitListHintFields(sb, m);
             EmitPlaceholderSqlCache(sb, m, methodIndex, repo.PlaceholderMembers, repo.QuoteColumnsAccess, dialect);
             switch (m.Shape)
             {
@@ -6876,11 +6878,22 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
         sb.AppendLine("        private static readonly int[] TupleEnds = new int[ChunkSize];");
         sb.AppendLine("        private static readonly string FullChunkSql = BuildFullChunkSql();");
         sb.AppendLine();
+        sb.AppendLine("        // The SQL of a partial last chunk, per row count, built on first use. Slot rows holds the text of");
+        sb.AppendLine("        // a chunk of that many rows. Two threads that miss the same slot both build it and one wins,");
+        sb.AppendLine("        // which is harmless: the text is identical.");
+        sb.AppendLine("        private static readonly string?[] TailSql = new string?[ChunkSize];");
+        sb.AppendLine();
         sb.AppendLine("        internal static string Sql(int rows) => rows == ChunkSize");
         sb.AppendLine("            ? FullChunkSql");
+        sb.AppendLine("            : global::System.Threading.Volatile.Read(ref TailSql[rows]) ?? BuildTailSql(rows);");
+        sb.AppendLine();
+        sb.AppendLine("        private static string BuildTailSql(int rows)");
+        sb.AppendLine("        {");
         sb.AppendLine(hasTail
-            ? "            : string.Concat(global::System.MemoryExtensions.AsSpan(FullChunkSql, 0, TupleEnds[rows - 1]), Tail);"
-            : "            : FullChunkSql.Substring(0, TupleEnds[rows - 1]);");
+            ? "            var sql = string.Concat(global::System.MemoryExtensions.AsSpan(FullChunkSql, 0, TupleEnds[rows - 1]), Tail);"
+            : "            var sql = FullChunkSql.Substring(0, TupleEnds[rows - 1]);");
+        sb.AppendLine("            return global::System.Threading.Interlocked.CompareExchange(ref TailSql[rows], sql, null) ?? sql;");
+        sb.AppendLine("        }");
         sb.AppendLine();
         sb.AppendLine("        private static string[] BuildNames(string prefix)");
         sb.AppendLine("        {");
@@ -7108,7 +7121,8 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
                 ct,
                 indent: "                ",
                 declareLocal: false,
-                emitReturnTuple: false);
+                emitReturnTuple: false,
+                listHintPrefix: m.ListHintName);
 
             // Drain remaining rows + result sets so output parameters get
             // populated by every major provider. The inner `while ReadAsync`
@@ -7783,6 +7797,71 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
         sb.AppendLine("    }");
     }
 
+    // The static field that remembers how many rows a method's last list result held. The method
+    // index keeps overloads apart, as in BulkInsertSqlCacheName; a field of a generic repository
+    // exists once per closed type, which is what a per-repository hint wants.
+    private static string ListHintFieldName(QueryMethodModel m, int methodIndex) =>
+        "__zaoListHint" + methodIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + "_" + m.MethodName;
+
+    private static string ListHintElementName(string? prefix, int index) =>
+        prefix + "_" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    // A list with no declared capacity sizes itself from the row count of the previous call, so a
+    // repeated query of N rows allocates its backing array once, at N, instead of growing to it.
+    // The hint is capped at MaxListCapacity, the bound ExpectedRows already has, so one huge result
+    // sizes at most 1024 slots of the next list. Volatile.Write of the last count, not an
+    // interlocked maximum: a hint set by one huge result stops sticking on the next call.
+    private static void EmitListHintFields(StringBuilder sb, QueryMethodModel m)
+    {
+        if (m.ListHintName is not { } name) return;
+        switch (m.Shape)
+        {
+            case EmitShape.ListResultSet or EmitShape.ScalarList when m.ListCapacity == 0:
+                EmitListHintField(sb, name);
+                break;
+            case EmitShape.MultiResultSet when m.MultiResultMaterialization is { } multi:
+                EmitListHintFields(sb, name, multi.Elements);
+                break;
+            case EmitShape.SprocWithOutputParams when m.SprocOutputParamsMaterialization is { } sproc:
+                EmitListHintFields(sb, name, sproc.ResultElements);
+                break;
+        }
+    }
+
+    private static void EmitListHintFields(StringBuilder sb, string prefix, EquatableArray<MultiResultElement> elements)
+    {
+        for (var i = 0; i < elements.Length; i++)
+        {
+            var el = elements[i];
+            if (el.Kind is MultiResultElementKind.List or MultiResultElementKind.ScalarList && el.ListCapacity == 0)
+            {
+                EmitListHintField(sb, ListHintElementName(prefix, i));
+            }
+        }
+    }
+
+    private static void EmitListHintField(StringBuilder sb, string name)
+    {
+        sb.AppendLine("    // The row count of the last result, which sizes the next list. Racy by design.");
+        sb.AppendLine($"    private static int {name};");
+        sb.AppendLine();
+    }
+
+    // The capacity argument of `new List<T>(...)`: the declared capacity, else the hint field.
+    private static string ListInitialCapacity(int capacity, string? hintName) =>
+        capacity > 0
+            ? ListCapacityArgument(capacity)
+            : hintName is null
+                ? string.Empty
+                : $"global::System.Threading.Volatile.Read(ref {hintName})";
+
+    private static void EmitListHintStore(StringBuilder sb, string indent, int capacity, string? hintName, string listLocal)
+    {
+        if (capacity > 0 || hintName is null) return;
+        var max = MaxListCapacity.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        sb.AppendLine($"{indent}global::System.Threading.Volatile.Write(ref {hintName}, {listLocal}.Count < {max} ? {listLocal}.Count : {max});");
+    }
+
     // #427 — the capacity argument of a generated `new List<T>(...)`: the bound of a [LinqQuery]
     // literal Take, or nothing, the unsized list, for every other list.
     private static string ListCapacityArgument(int capacity)
@@ -7820,7 +7899,7 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
         BuildCommandTextAssignment(sb, m, "__cmd", "            ");
         EmitParameterBindingWithIndent(sb, m, "            ");
         sb.AppendLine($"            await using var __reader = await __cmd.ExecuteReaderAsync({ct}).ConfigureAwait(false);");
-        sb.AppendLine($"            var __list = new global::System.Collections.Generic.List<{mat.TargetTypeFullName}>({ListCapacityArgument(m.ListCapacity)});");
+        sb.AppendLine($"            var __list = new global::System.Collections.Generic.List<{mat.TargetTypeFullName}>({ListInitialCapacity(m.ListCapacity, m.ListHintName)});");
         sb.AppendLine($"            while (await __reader.ReadAsync({ct}).ConfigureAwait(false))");
         sb.AppendLine("            {");
         if (col.IsNullable)
@@ -7855,6 +7934,7 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
             sb.AppendLine("                }");
         }
         sb.AppendLine("            }");
+        EmitListHintStore(sb, "            ", m.ListCapacity, m.ListHintName, "__list");
         sb.AppendLine("            return __list;");
         BuildConnectionEpilogue(sb, "        ");
         sb.AppendLine("    }");
@@ -8937,7 +9017,7 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
         BuildCommandTextAssignment(sb, m, "__cmd", "            ");
         EmitParameterBindingWithIndent(sb, m, "            ");
         sb.AppendLine($"            await using var __reader = await __cmd.ExecuteReaderAsync({ct}).ConfigureAwait(false);");
-        sb.AppendLine($"            var __list = new global::System.Collections.Generic.List<{mat.TargetTypeFullName}>({ListCapacityArgument(m.ListCapacity)});");
+        sb.AppendLine($"            var __list = new global::System.Collections.Generic.List<{mat.TargetTypeFullName}>({ListInitialCapacity(m.ListCapacity, m.ListHintName)});");
         var cols = mat.Columns;
         var useColumnNames = mat.Kind == MaterializationKind.DomainEntity;
         // Same ordinal-hoisting pattern as Streaming/FlatRow paths: column-name
@@ -8994,6 +9074,7 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
         }
         EmitNullGuarded(sb, "                ", CollectNullChecks(cols, mat.TargetTypeFullName), "__NullColumn", body.ToString());
         sb.AppendLine("            }");
+        EmitListHintStore(sb, "            ", m.ListCapacity, m.ListHintName, "__list");
         sb.AppendLine("            return __list;");
         BuildConnectionEpilogue(sb, "        ");
         sb.AppendLine("    }");
@@ -9133,7 +9214,7 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
         BuildConnectionPrologue(sb, connectionAccess, ct, "        ");
         EmitBatchSetup(sb, m, statements);
         sb.AppendLine($"            await using var __reader = await __batch.ExecuteReaderAsync({ct}).ConfigureAwait(false);");
-        EmitMultiResultElements(sb, mat, ct, indent: "            ");
+        EmitMultiResultElements(sb, mat, ct, indent: "            ", listHintPrefix: m.ListHintName);
         BuildConnectionEpilogue(sb, "        ");
         sb.AppendLine("    }");
     }
@@ -9182,7 +9263,7 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
         var statements = BatchStatements(m);
         EmitBatchSetupWithIndent(sb, m, statements, indent);
         sb.AppendLine($"{indent}await using var __reader = await __batch.ExecuteReaderAsync({ct}).ConfigureAwait(false);");
-        EmitMultiResultElements(sb, mat, ct, indent: indent);
+        EmitMultiResultElements(sb, mat, ct, indent: indent, listHintPrefix: m.ListHintName);
     }
 
     // Joined-body emit (no method header or try/finally), symmetric with
@@ -9195,7 +9276,7 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
         BuildCommandTextAssignment(sb, m, "__cmd", indent);
         EmitParameterBindingWithIndent(sb, m, indent);
         sb.AppendLine($"{indent}await using var __reader = await __cmd.ExecuteReaderAsync({ct}).ConfigureAwait(false);");
-        EmitMultiResultElements(sb, mat, ct, indent: indent);
+        EmitMultiResultElements(sb, mat, ct, indent: indent, listHintPrefix: m.ListHintName);
     }
 
     // {name} placeholders: the resolved statements live in the method's cached holder, already
@@ -9449,7 +9530,7 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
         BuildCommandTextAssignment(sb, m, "__cmd", "            ");
         EmitParameterBinding(sb, m);
         sb.AppendLine($"            await using var __reader = await __cmd.ExecuteReaderAsync({ct}).ConfigureAwait(false);");
-        EmitMultiResultElements(sb, mat, ct, indent: "            ");
+        EmitMultiResultElements(sb, mat, ct, indent: "            ", listHintPrefix: m.ListHintName);
         BuildConnectionEpilogue(sb, "        ");
         sb.AppendLine("    }");
     }
@@ -9530,9 +9611,10 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
         string ct,
         string indent,
         bool declareLocal = true,
-        bool emitReturnTuple = true)
+        bool emitReturnTuple = true,
+        string? listHintPrefix = null)
     {
-        EmitMultiResultElements(sb, mat.Elements, mat.ReturnsNullable, ct, indent, declareLocal, emitReturnTuple);
+        EmitMultiResultElements(sb, mat.Elements, mat.ReturnsNullable, ct, indent, declareLocal, emitReturnTuple, listHintPrefix);
     }
 
     // Element-array overload — the sproc path supplies its own EquatableArray
@@ -9544,7 +9626,8 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
         string ct,
         string indent,
         bool declareLocal = true,
-        bool emitReturnTuple = true)
+        bool emitReturnTuple = true,
+        string? listHintPrefix = null)
     {
         for (var i = 0; i < elements.Length; i++)
         {
@@ -9555,7 +9638,7 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
                 sb.AppendLine($"{indent}if (!await __reader.NextResultAsync({ct}).ConfigureAwait(false))");
                 sb.AppendLine($"{indent}    throw new global::ZeroAlloc.ORM.ZeroAllocOrmMaterializationException(\"Expected {elements.Length} result sets; got \" + {i.ToString(System.Globalization.CultureInfo.InvariantCulture)} + \".\");");
             }
-            EmitMultiResultElement(sb, el, i, returnsNullable, ct, indent, declareLocal);
+            EmitMultiResultElement(sb, el, i, returnsNullable, ct, indent, declareLocal, listHintPrefix);
         }
 
         if (!emitReturnTuple) return;
@@ -9581,13 +9664,16 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
         bool returnsNullable,
         string ct,
         string indent,
-        bool declareLocal = true)
+        bool declareLocal = true,
+        string? listHintPrefix = null)
     {
         var localName = "__elem" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var declarePrefix = declareLocal ? "var " : string.Empty;
         // #249 — each row is read inside a try whose catch names a NULL column.
         // A local assigned inside the try is declared before it.
         var finderName = "__NullColumn" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        // The static field that sizes this element's list, when it has no declared capacity.
+        var hintName = listHintPrefix is null ? null : ListHintElementName(listHintPrefix, index);
         switch (el.Kind)
         {
             case MultiResultElementKind.Row when el.NullWhenNoRow && !(returnsNullable && index == 0):
@@ -9630,7 +9716,7 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
                 }
             case MultiResultElementKind.List:
                 {
-                    sb.AppendLine($"{indent}{declarePrefix}{localName} = new global::System.Collections.Generic.List<{el.ElementTypeName}>({ListCapacityArgument(el.ListCapacity)});");
+                    sb.AppendLine($"{indent}{declarePrefix}{localName} = new global::System.Collections.Generic.List<{el.ElementTypeName}>({ListInitialCapacity(el.ListCapacity, hintName)});");
                     // v0.3-CLN1 — hoist GetOrdinal(<name>) per column-name-resolved
                     // column. #326 — before the read loop, so once per result set;
                     // the element's own prefix keeps two result sets that share a
@@ -9645,6 +9731,7 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
                     EmitColumnReads(listBody, el.Columns, indent + "        ", trailing: "));", listHoists);
                     EmitNullGuarded(sb, indent + "    ", CollectNullChecks(el.Columns, el.ElementTypeName), finderName, listBody.ToString());
                     sb.AppendLine($"{indent}}}");
+                    EmitListHintStore(sb, indent, el.ListCapacity, hintName, localName);
                     break;
                 }
             case MultiResultElementKind.ScalarList:
@@ -9654,7 +9741,7 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
                     // element maps NULL to null; a non-nullable one is read directly and
                     // the #249 finder names the tuple element when column 0 is NULL.
                     var column = el.Columns[0];
-                    sb.AppendLine($"{indent}{declarePrefix}{localName} = new global::System.Collections.Generic.List<{ScalarListElementType(el)}>({ListCapacityArgument(el.ListCapacity)});");
+                    sb.AppendLine($"{indent}{declarePrefix}{localName} = new global::System.Collections.Generic.List<{ScalarListElementType(el)}>({ListInitialCapacity(el.ListCapacity, hintName)});");
                     sb.AppendLine($"{indent}while (await __reader.ReadAsync({ct}).ConfigureAwait(false))");
                     sb.AppendLine($"{indent}{{");
                     var checks = column.IsNullable
@@ -9665,6 +9752,7 @@ public sealed partial class OrmGenerator : IIncrementalGenerator
                         };
                     EmitNullGuarded(sb, indent + "    ", checks, finderName, $"{indent}    {localName}.Add({BuildPositionalReadExpression(column, 0)});\n");
                     sb.AppendLine($"{indent}}}");
+                    EmitListHintStore(sb, indent, el.ListCapacity, hintName, localName);
                     break;
                 }
             case MultiResultElementKind.Scalar:

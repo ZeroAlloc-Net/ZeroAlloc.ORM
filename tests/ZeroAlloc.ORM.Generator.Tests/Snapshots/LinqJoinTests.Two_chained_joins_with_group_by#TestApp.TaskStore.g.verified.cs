@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.CostsByProjectQuery
     private const string __sql0_CostsByProject = "SELECT t2.\"Id\", t2.\"Name\", t0.\"ModelId\", sum(t0.\"InputTokens\")::bigint, sum(t0.\"OutputTokens\")::bigint, count(*)::int FROM \"Executions\" AS t0 INNER JOIN \"Tasks\" AS t1 ON t0.\"TaskId\" = t1.\"Id\" INNER JOIN \"app\".\"Projects\" AS t2 ON t1.\"ProjectId\" = t2.\"Id\" WHERE t0.\"ExecutedAt\" >= @since GROUP BY t2.\"Id\", t2.\"Name\", t0.\"ModelId\" ORDER BY t2.\"Name\", sum(t0.\"InputTokens\")::bigint DESC";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_CostsByProject;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.ProjectModelCost>> CostsByProject(global::System.DateTime @since, global::System.Threading.CancellationToken @ct)
     {
@@ -24,7 +27,7 @@ partial class TaskStore
             __p_since.Value = @since;
             __cmd.Parameters.Add(__p_since);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.ProjectModelCost>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.ProjectModelCost>(global::System.Threading.Volatile.Read(ref __zaoListHint0_CostsByProject));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -60,6 +63,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_CostsByProject, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
