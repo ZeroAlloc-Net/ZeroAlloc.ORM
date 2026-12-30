@@ -9,6 +9,9 @@ partial class RunStore
     // LINQ: RunStore.ByDaysQuery
     private const string __sql0_ByDays = "SELECT date_trunc('day', t0.\"StartedAt\", 'UTC'), date_trunc('day', t1.\"StartedAt\"), count(*)::int FROM \"Executions\" AS t0 INNER JOIN \"Runs\" AS t1 ON t0.\"RunId\" = t1.\"Id\" GROUP BY date_trunc('day', t0.\"StartedAt\", 'UTC'), date_trunc('day', t1.\"StartedAt\")";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_ByDays;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.TwoDays>> ByDays(global::System.Threading.CancellationToken @ct)
     {
@@ -20,7 +23,7 @@ partial class RunStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql0_ByDays;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.TwoDays>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.TwoDays>(global::System.Threading.Volatile.Read(ref __zaoListHint0_ByDays));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -49,6 +52,7 @@ partial class RunStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_ByDays, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

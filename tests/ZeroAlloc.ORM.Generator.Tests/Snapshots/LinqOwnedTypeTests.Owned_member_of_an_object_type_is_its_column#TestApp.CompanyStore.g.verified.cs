@@ -9,6 +9,9 @@ partial class CompanyStore
     // LINQ: CompanyStore.LinkedQuery
     private const string __sql0_Linked = "SELECT \"Id\", \"Home_Title\" FROM \"Companies\" WHERE \"Home_Link\" IS NOT NULL";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Linked;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.CompanyLine>> Linked(global::System.Threading.CancellationToken @ct)
     {
@@ -20,7 +23,7 @@ partial class CompanyStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql0_Linked;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.CompanyLine>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.CompanyLine>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Linked));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -44,6 +47,7 @@ partial class CompanyStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Linked, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -54,6 +58,9 @@ partial class CompanyStore
 
     // LINQ: CompanyStore.UnlinkedQuery
     private const string __sql1_Unlinked = "SELECT \"Id\", \"Home_Title\" FROM \"Companies\" WHERE \"Home_Link\" IS NULL";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint1_Unlinked;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.CompanyLine>> Unlinked(global::System.Threading.CancellationToken @ct)
@@ -66,7 +73,7 @@ partial class CompanyStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql1_Unlinked;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.CompanyLine>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.CompanyLine>(global::System.Threading.Volatile.Read(ref __zaoListHint1_Unlinked));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -90,6 +97,7 @@ partial class CompanyStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint1_Unlinked, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

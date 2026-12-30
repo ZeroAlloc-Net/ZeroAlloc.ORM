@@ -74,6 +74,44 @@ public class ListResultSetTests
         GeneratorSnapshot.Verify(GeneratorHarness.RunGenerator(source));
     }
 
+    // A list with no ExpectedRows sizes itself from the row count of the previous call, through a
+    // static field per method, and per list element of a multi-result tuple. Overloads of one name
+    // must each get a field of their own.
+    [Fact]
+    public void Unsized_lists_read_and_write_a_per_method_capacity_hint()
+    {
+        var source = """
+            using System.Collections.Generic;
+            using System.Data.Async;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using ZeroAlloc.ORM;
+
+            namespace TestApp;
+
+            public sealed record OrderListRow(int Id, int CustomerId, decimal Total);
+            public sealed record OrderLineRow(int Id, int OrderId);
+
+            [Dialect(SqlDialect.Sqlite)]
+            public sealed partial class Repo(IAsyncDbConnection connection)
+            {
+                [Query("SELECT Id, CustomerId, Total FROM Orders")]
+                public partial Task<List<OrderListRow>> List(CancellationToken ct);
+
+                [Query("SELECT Id, CustomerId, Total FROM Orders WHERE CustomerId = @customer")]
+                public partial Task<List<OrderListRow>> List(int customer, CancellationToken ct);
+
+                [Query("SELECT Id FROM Orders")]
+                public partial Task<List<int>> Ids(CancellationToken ct);
+
+                [Query("SELECT Id, CustomerId, Total FROM Orders WHERE Id = @id; SELECT Id, OrderId FROM OrderLines WHERE OrderId = @id; SELECT Id FROM OrderLines WHERE OrderId = @id;")]
+                public partial Task<(OrderListRow Head, List<OrderLineRow> Lines, List<int> LineIds)?> WithLines(
+                    int id, CancellationToken ct);
+            }
+            """;
+        GeneratorSnapshot.Verify(GeneratorHarness.RunGenerator(source));
+    }
+
     [Fact]
     public void ListResultSet_with_DomainEntity_class_element_emits_named_column_reads()
     {

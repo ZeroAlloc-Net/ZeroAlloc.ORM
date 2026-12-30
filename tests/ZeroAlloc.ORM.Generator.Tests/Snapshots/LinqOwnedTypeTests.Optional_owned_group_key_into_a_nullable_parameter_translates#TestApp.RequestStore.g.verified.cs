@@ -9,6 +9,9 @@ partial class RequestStore
     // LINQ: RequestStore.CountsQuery
     private const string __sql0_Counts = "SELECT \"Outcome_HasFailedValidation\", count(*)::int FROM \"AnalysisRequests\" GROUP BY \"Outcome_HasFailedValidation\" ORDER BY \"Outcome_HasFailedValidation\" NULLS FIRST";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Counts;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.FailedCount>> Counts(global::System.Threading.CancellationToken @ct)
     {
@@ -20,7 +23,7 @@ partial class RequestStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql0_Counts;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.FailedCount>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.FailedCount>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Counts));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -44,6 +47,7 @@ partial class RequestStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Counts, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

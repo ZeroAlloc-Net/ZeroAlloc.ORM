@@ -359,6 +359,11 @@ internal sealed record QueryMethodModel(
     // in incremental caching. The default is the rule for a repository without a
     // declared dialect.
     ParameterNameStyle ParameterNameStyle = ParameterNameStyle.AsWritten,
+    // Emit-only, like ParameterNameStyle: the name of the static int field that holds the row count of
+    // this method's last list result, which sizes the next call's list when no capacity is declared.
+    // RenderRepository sets it from the method's index. For a multi-result method it is the prefix
+    // of one field per list element, suffixed with the element index.
+    string? ListHintName = null,
     // The {name} and {col:Name} placeholders of the attribute SQL, as the scanner found them.
     // Empty for SQL without any. When not empty, Sql holds the masked text, so the parameter
     // scan, CountStatements and FindPlaceholderSigil see no braces, and SqlTemplate holds the

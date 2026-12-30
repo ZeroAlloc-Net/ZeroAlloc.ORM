@@ -87,9 +87,20 @@ partial class Repo
         private static readonly int[] TupleEnds = new int[ChunkSize];
         private static readonly string FullChunkSql = BuildFullChunkSql();
 
+        // The SQL of a partial last chunk, per row count, built on first use. Slot rows holds the text of
+        // a chunk of that many rows. Two threads that miss the same slot both build it and one wins,
+        // which is harmless: the text is identical.
+        private static readonly string?[] TailSql = new string?[ChunkSize];
+
         internal static string Sql(int rows) => rows == ChunkSize
             ? FullChunkSql
-            : string.Concat(global::System.MemoryExtensions.AsSpan(FullChunkSql, 0, TupleEnds[rows - 1]), Tail);
+            : global::System.Threading.Volatile.Read(ref TailSql[rows]) ?? BuildTailSql(rows);
+
+        private static string BuildTailSql(int rows)
+        {
+            var sql = string.Concat(global::System.MemoryExtensions.AsSpan(FullChunkSql, 0, TupleEnds[rows - 1]), Tail);
+            return global::System.Threading.Interlocked.CompareExchange(ref TailSql[rows], sql, null) ?? sql;
+        }
 
         private static string[] BuildNames(string prefix)
         {

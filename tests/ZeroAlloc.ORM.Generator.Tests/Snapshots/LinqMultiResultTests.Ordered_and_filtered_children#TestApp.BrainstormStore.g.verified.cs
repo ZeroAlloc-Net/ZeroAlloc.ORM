@@ -9,6 +9,9 @@ partial class BrainstormStore
     // LINQ: BrainstormStore.SessionQuery
     private const string __sql0_Session = "SELECT \"Id\", \"Topic\" FROM \"BrainstormSessions\" WHERE \"Id\" = @id LIMIT 1;\nSELECT \"Id\", \"Role\", \"Content\" FROM \"BrainstormMessages\" WHERE \"SessionId\" = @id AND \"Role\" <> @role ORDER BY \"CreatedAt\", \"Id\"";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Session_1;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<(global::TestApp.SessionHead? Session, global::System.Collections.Generic.List<global::TestApp.MessageLine> Messages)> Session(global::System.Guid @id, string @role, global::System.Threading.CancellationToken @ct)
     {
@@ -59,7 +62,7 @@ partial class BrainstormStore
 
             if (!await __reader.NextResultAsync(ct).ConfigureAwait(false))
                 throw new global::ZeroAlloc.ORM.ZeroAllocOrmMaterializationException("Expected 2 result sets; got " + 1 + ".");
-            var __elem1 = new global::System.Collections.Generic.List<global::TestApp.MessageLine>();
+            var __elem1 = new global::System.Collections.Generic.List<global::TestApp.MessageLine>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Session_1));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -88,6 +91,7 @@ partial class BrainstormStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Session_1, __elem1.Count < 1024 ? __elem1.Count : 1024);
             return (__elem0, __elem1);
         }
         finally

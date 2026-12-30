@@ -307,10 +307,10 @@ public class LinqMultiResultTests
         Assert.Contains("new global::System.Collections.Generic.List<global::TestApp.TaskHead>(25);", generated, StringComparison.Ordinal);
         Assert.Contains("new global::System.Collections.Generic.List<global::System.Guid>(7);", generated, StringComparison.Ordinal);
         Assert.Contains("new global::System.Collections.Generic.List<global::TestApp.TaskHead>(1024);", generated, StringComparison.Ordinal);
-        Assert.Contains("new global::System.Collections.Generic.List<global::TestApp.TaskHead>();", generated, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Collections.Generic.List<global::TestApp.TaskHead>(global::System.Threading.Volatile.Read(ref __zaoListHint", generated, StringComparison.Ordinal);
         Assert.Contains("new global::System.Collections.Generic.List<global::TestApp.ExecutionLine>(10);", generated, StringComparison.Ordinal);
         Assert.Contains("new global::System.Collections.Generic.List<int>(3);", generated, StringComparison.Ordinal);
-        Assert.Contains("new global::System.Collections.Generic.List<global::TestApp.ExecutionLine>();", generated, StringComparison.Ordinal);
+        Assert.Contains("new global::System.Collections.Generic.List<global::TestApp.ExecutionLine>(global::System.Threading.Volatile.Read(ref __zaoListHint", generated, StringComparison.Ordinal);
     }
 
     // A nullable outer tuple keeps [Query]'s meaning: null when the first result set is empty.

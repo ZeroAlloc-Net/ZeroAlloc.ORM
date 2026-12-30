@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.WithStatsQuery
     private const string __sql0_WithStats = "SELECT \"Id\", \"Title\" FROM \"Tasks\" WHERE \"Id\" = @id LIMIT 1;\nSELECT \"Id\", \"InputTokens\" FROM \"Executions\" WHERE \"TaskId\" = @id ORDER BY \"ExecutedAt\";\nSELECT count(*)::int FROM \"Executions\" WHERE \"TaskId\" = @id;\nSELECT avg(\"InputTokens\")::double precision FROM \"Executions\" WHERE \"TaskId\" = @id";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_WithStats_1;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.ValueTask<(global::TestApp.TaskHead? Head, global::System.Collections.Generic.IReadOnlyList<global::TestApp.ExecutionLine> Executions, int Count, double AverageInput)> WithStats(global::System.Guid @id, global::System.Threading.CancellationToken @ct)
     {
@@ -54,7 +57,7 @@ partial class TaskStore
 
             if (!await __reader.NextResultAsync(ct).ConfigureAwait(false))
                 throw new global::ZeroAlloc.ORM.ZeroAllocOrmMaterializationException("Expected 4 result sets; got " + 1 + ".");
-            var __elem1 = new global::System.Collections.Generic.List<global::TestApp.ExecutionLine>();
+            var __elem1 = new global::System.Collections.Generic.List<global::TestApp.ExecutionLine>(global::System.Threading.Volatile.Read(ref __zaoListHint0_WithStats_1));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -80,6 +83,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_WithStats_1, __elem1.Count < 1024 ? __elem1.Count : 1024);
 
             if (!await __reader.NextResultAsync(ct).ConfigureAwait(false))
                 throw new global::ZeroAlloc.ORM.ZeroAllocOrmMaterializationException("Expected 4 result sets; got " + 2 + ".");

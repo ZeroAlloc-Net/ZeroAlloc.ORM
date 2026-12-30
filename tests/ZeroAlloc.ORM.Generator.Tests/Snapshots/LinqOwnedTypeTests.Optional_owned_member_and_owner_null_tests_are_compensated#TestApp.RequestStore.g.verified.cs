@@ -9,6 +9,9 @@ partial class RequestStore
     // LINQ: RequestStore.NotFailedQuery
     private const string __sql0_NotFailed = "SELECT \"Id\", \"RepositoryUrl\", \"Outcome_PullRequestUrl\", \"Location_StartLine\" FROM \"AnalysisRequests\" WHERE (\"Outcome_HasFailedValidation\") IS NOT TRUE";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_NotFailed;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.RequestLine>> NotFailed(global::System.Threading.CancellationToken @ct)
     {
@@ -20,7 +23,7 @@ partial class RequestStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql0_NotFailed;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.RequestLine>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.RequestLine>(global::System.Threading.Volatile.Read(ref __zaoListHint0_NotFailed));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -48,6 +51,7 @@ partial class RequestStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_NotFailed, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -58,6 +62,9 @@ partial class RequestStore
 
     // LINQ: RequestStore.NotTrueQuery
     private const string __sql1_NotTrue = "SELECT \"Id\", \"RepositoryUrl\", \"Outcome_PullRequestUrl\", \"Location_StartLine\" FROM \"AnalysisRequests\" WHERE (\"Outcome_HasFailedValidation\" <> TRUE OR \"Outcome_HasFailedValidation\" IS NULL)";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint1_NotTrue;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.RequestLine>> NotTrue(global::System.Threading.CancellationToken @ct)
@@ -70,7 +77,7 @@ partial class RequestStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql1_NotTrue;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.RequestLine>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.RequestLine>(global::System.Threading.Volatile.Read(ref __zaoListHint1_NotTrue));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -98,6 +105,7 @@ partial class RequestStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint1_NotTrue, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -108,6 +116,9 @@ partial class RequestStore
 
     // LINQ: RequestStore.WithoutOutcomeQuery
     private const string __sql2_WithoutOutcome = "SELECT \"Id\", \"RepositoryUrl\", \"Outcome_PullRequestUrl\", \"Location_StartLine\" FROM \"AnalysisRequests\" WHERE (\"Outcome_PullRequestUrl\" IS NULL AND \"Outcome_ValidationResult\" IS NULL AND \"Outcome_HasFailedValidation\" IS NULL)";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint2_WithoutOutcome;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.RequestLine>> WithoutOutcome(global::System.Threading.CancellationToken @ct)
@@ -120,7 +131,7 @@ partial class RequestStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql2_WithoutOutcome;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.RequestLine>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.RequestLine>(global::System.Threading.Volatile.Read(ref __zaoListHint2_WithoutOutcome));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -148,6 +159,7 @@ partial class RequestStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint2_WithoutOutcome, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -158,6 +170,9 @@ partial class RequestStore
 
     // LINQ: RequestStore.WithRepositoryQuery
     private const string __sql3_WithRepository = "SELECT \"Id\", \"RepositoryUrl\", \"Outcome_PullRequestUrl\", \"Location_StartLine\" FROM \"AnalysisRequests\" WHERE NOT (\"RepositoryUrl\" IS NULL AND \"Repository_Branch\" IS NULL AND \"Repository_CommitSha\" IS NULL AND \"Repository_Platform\" IS NULL)";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint3_WithRepository;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.RequestLine>> WithRepository(global::System.Threading.CancellationToken @ct)
@@ -170,7 +185,7 @@ partial class RequestStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql3_WithRepository;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.RequestLine>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.RequestLine>(global::System.Threading.Volatile.Read(ref __zaoListHint3_WithRepository));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -198,6 +213,7 @@ partial class RequestStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint3_WithRepository, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

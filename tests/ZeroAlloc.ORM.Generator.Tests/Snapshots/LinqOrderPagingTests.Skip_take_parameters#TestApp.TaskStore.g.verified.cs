@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.PageQuery
     private const string __sql0_Page = "SELECT \"Id\", \"Title\" FROM \"Tasks\" ORDER BY \"Order\" LIMIT GREATEST(@take, 0) OFFSET GREATEST(@skip, 0)";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Page;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.TaskSummary>> Page(int @skip, int @take, global::System.Threading.CancellationToken @ct)
     {
@@ -30,7 +33,7 @@ partial class TaskStore
             __p_take.Value = @take;
             __cmd.Parameters.Add(__p_take);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSummary>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSummary>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Page));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -56,6 +59,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Page, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

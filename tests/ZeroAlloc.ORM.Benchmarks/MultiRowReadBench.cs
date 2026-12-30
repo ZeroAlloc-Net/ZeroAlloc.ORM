@@ -103,9 +103,31 @@ public class MultiRowReadBench : IAsyncDisposable
         return rows.AsList();
     }
 
-    // ZA.ORM v0.7 does not support `Task<List<T>>` as a top-level return shape —
-    // `IAsyncEnumerable<T>` is the canonical streaming form. The benchmark
-    // materializes to List<T> so the comparison stays apples-to-apples.
+    // The same read, hand-written over IAsyncDbConnection, the substrate the generated code runs
+    // on, with a list sized to the row count as the generated ExpectedRows list is. Its gap to
+    // HandWrittenAdoNet is AdoNet.Async's cost; the generated list rows' gap to it is the generator's.
+    [Benchmark]
+    public async Task<IReadOnlyList<OrderRow>> HandWrittenAsyncDb()
+    {
+        var list = new List<OrderRow>(capacity: RowCount);
+        var cmd = _conn.CreateCommand();
+        await using (cmd.ConfigureAwait(false))
+        {
+            cmd.CommandText = "SELECT Id, CustomerId, Total FROM Orders ORDER BY Id";
+            var reader = await cmd.ExecuteReaderAsync().ConfigureAwait(false);
+            await using (((IAsyncDisposable)reader).ConfigureAwait(false))
+            {
+                while (await reader.ReadAsync().ConfigureAwait(false))
+                {
+                    list.Add(new OrderRow(reader.GetInt32(0), reader.GetInt32(1), reader.GetDecimal(2)));
+                }
+            }
+        }
+        return list;
+    }
+
+    // The stream, drained into a pre-sized list: an `IAsyncEnumerable<T>` iterator and an
+    // `await foreach` on top of the list the shapes below return directly.
     [Benchmark]
     public async Task<IReadOnlyList<OrderRow>> ZeroAlloc_ORM()
     {
@@ -116,4 +138,15 @@ public class MultiRowReadBench : IAsyncDisposable
         }
         return list;
     }
+
+    // The natural shape: `Task<List<T>>` with `[Query(ExpectedRows = 1000)]`, a list sized once.
+    [Benchmark]
+    public async Task<IReadOnlyList<OrderRow>> ZeroAlloc_ORM_List_ExpectedRows() =>
+        await _repo.GetAllSizedAsync(default).ConfigureAwait(false);
+
+    // `Task<List<T>>` without ExpectedRows: the list sizes itself from the previous call's row
+    // count, so it allocates what the sized one does from the second call on.
+    [Benchmark]
+    public async Task<IReadOnlyList<OrderRow>> ZeroAlloc_ORM_List_Unsized() =>
+        await _repo.GetAllUnsizedAsync(default).ConfigureAwait(false);
 }

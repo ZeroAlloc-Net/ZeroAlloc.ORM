@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.CodesQuery
     private const string __sql0_Codes = "SELECT \"Code\" FROM \"Coded\" ORDER BY \"Id\"";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Codes;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.Code>> Codes(global::System.Threading.CancellationToken @ct)
     {
@@ -20,7 +23,7 @@ partial class TaskStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql0_Codes;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.Code>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.Code>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Codes));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -43,6 +46,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Codes, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

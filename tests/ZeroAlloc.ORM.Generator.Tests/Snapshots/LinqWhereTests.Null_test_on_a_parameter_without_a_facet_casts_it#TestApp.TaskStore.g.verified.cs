@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.FindQuery
     private const string __sql0_Find = "SELECT \"Id\", \"Title\" FROM \"Tasks\" WHERE ((@ids::uuid[] IS NOT NULL) IS NOT TRUE OR (\"Id\" = ANY(@ids))) AND ((@titles::text[] IS NOT NULL) IS NOT TRUE OR (\"Title\" = ANY(@titles))) AND ((@orders::integer[] IS NOT NULL) IS NOT TRUE OR (\"Order\" = ANY(@orders))) AND ((@sizes::bigint[] IS NOT NULL) IS NOT TRUE OR (\"Size\" = ANY(@sizes))) AND ((@weights::real[] IS NOT NULL) IS NOT TRUE OR (\"Weight\" = ANY(@weights))) AND ((@ratios::double precision[] IS NOT NULL) IS NOT TRUE OR (\"Ratio\" = ANY(@ratios))) AND (@at::timestamptz IS NULL OR \"LocalAt\" < @at) AND (@dueOn::date IS NULL OR \"DueOn\" = @dueOn) AND (@spent::interval IS NULL OR \"Spent\" > @spent) AND (@tier::smallint IS NULL OR \"Tier\" = @tier) AND (@level IS NULL OR \"Level\" = @level) AND (@startsAt::time IS NULL OR \"StartsAt\" = @startsAt) AND (@rank IS NULL OR \"Rank\" = @rank)";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_Find;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.TaskSummary>> Find(global::System.Guid[]? @ids, global::System.Collections.Generic.List<string>? @titles, global::System.Collections.Generic.IReadOnlyList<int>? @orders, long[]? @sizes, float[]? @weights, double[]? @ratios, global::System.DateTime? @at, global::System.DateOnly? @dueOn, global::System.TimeSpan? @spent, global::TestApp.Tier? @tier, global::TestApp.Level? @level, global::System.TimeOnly? @startsAt, short? @rank, global::System.Threading.CancellationToken @ct)
     {
@@ -74,7 +77,7 @@ partial class TaskStore
             __p_rank.Value = (object?)@rank ?? global::System.DBNull.Value;
             __cmd.Parameters.Add(__p_rank);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSummary>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskSummary>(global::System.Threading.Volatile.Read(ref __zaoListHint0_Find));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -100,6 +103,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_Find, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

@@ -100,9 +100,8 @@ public class PostgresMultiRowReadBench : IAsyncDisposable
         return rows.AsList();
     }
 
-    // See MultiRowReadBench — `IAsyncEnumerable<T>` is the canonical streaming
-    // shape; the benchmark materializes to List<T> for parity with the other
-    // implementations.
+    // The stream, drained into a pre-sized list. The `Task<List<T>>` shapes are benchmarked
+    // in MultiRowReadBench.
     [Benchmark]
     public async Task<IReadOnlyList<OrderRow>> ZeroAlloc_ORM()
     {

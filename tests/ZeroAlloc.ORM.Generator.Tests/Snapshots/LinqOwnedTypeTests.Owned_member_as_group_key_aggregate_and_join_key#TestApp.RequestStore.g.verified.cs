@@ -9,6 +9,9 @@ partial class RequestStore
     // LINQ: RequestStore.ByPlatformQuery
     private const string __sql0_ByPlatform = "SELECT \"Repository_Platform\", count(*)::int, max(\"Location_EndLine\") FROM \"AnalysisRequests\" GROUP BY \"Repository_Platform\"";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_ByPlatform;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.PlatformCount>> ByPlatform(global::System.Threading.CancellationToken @ct)
     {
@@ -20,7 +23,7 @@ partial class RequestStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql0_ByPlatform;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.PlatformCount>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.PlatformCount>(global::System.Threading.Volatile.Read(ref __zaoListHint0_ByPlatform));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -47,6 +50,7 @@ partial class RequestStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_ByPlatform, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -57,6 +61,9 @@ partial class RequestStore
 
     // LINQ: RequestStore.PullsQuery
     private const string __sql1_Pulls = "SELECT t0.\"FilePath\", t1.\"Number\" FROM \"AnalysisRequests\" AS t0 INNER JOIN \"PullRequests\" AS t1 ON t0.\"RepositoryUrl\" = t1.\"RepositoryUrl\"";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint1_Pulls;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.RequestPull>> Pulls(global::System.Threading.CancellationToken @ct)
@@ -69,7 +76,7 @@ partial class RequestStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql1_Pulls;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.RequestPull>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.RequestPull>(global::System.Threading.Volatile.Read(ref __zaoListHint1_Pulls));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -95,6 +102,7 @@ partial class RequestStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint1_Pulls, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

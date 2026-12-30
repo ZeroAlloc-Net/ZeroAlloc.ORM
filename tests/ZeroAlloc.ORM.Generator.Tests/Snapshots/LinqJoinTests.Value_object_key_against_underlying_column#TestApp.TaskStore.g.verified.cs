@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.TaskProjectsQuery
     private const string __sql0_TaskProjects = "SELECT t0.\"Id\", t1.\"Name\" FROM \"Tasks\" AS t0 INNER JOIN \"app\".\"Projects\" AS t1 ON t0.\"ProjectId\" = t1.\"Id\"";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_TaskProjects;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.TaskProject>> TaskProjects(global::System.Threading.CancellationToken @ct)
     {
@@ -20,7 +23,7 @@ partial class TaskStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql0_TaskProjects;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskProject>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskProject>(global::System.Threading.Volatile.Read(ref __zaoListHint0_TaskProjects));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -46,6 +49,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_TaskProjects, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -56,6 +60,9 @@ partial class TaskStore
 
     // LINQ: TaskStore.TaskBudgetsQuery
     private const string __sql1_TaskBudgets = "SELECT t0.\"Id\", t1.\"Amount\" FROM \"Tasks\" AS t0 INNER JOIN \"Budgets\" AS t1 ON t0.\"ProjectId\" = t1.\"ProjectId\"";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint1_TaskBudgets;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.TaskBudget>> TaskBudgets(global::System.Threading.CancellationToken @ct)
@@ -68,7 +75,7 @@ partial class TaskStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql1_TaskBudgets;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskBudget>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.TaskBudget>(global::System.Threading.Volatile.Read(ref __zaoListHint1_TaskBudgets));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -94,6 +101,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint1_TaskBudgets, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.CountByStatusQuery
     private const string __sql0_CountByStatus = "SELECT \"Status\", count(*)::int FROM \"Tasks\" GROUP BY \"Status\"";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_CountByStatus;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.StatusCount>> CountByStatus(global::System.Threading.CancellationToken @ct)
     {
@@ -20,7 +23,7 @@ partial class TaskStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql0_CountByStatus;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.StatusCount>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.StatusCount>(global::System.Threading.Volatile.Read(ref __zaoListHint0_CountByStatus));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -46,6 +49,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_CountByStatus, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -56,6 +60,9 @@ partial class TaskStore
 
     // LINQ: TaskStore.TotalsByKindQuery
     private const string __sql1_TotalsByKind = "SELECT \"Kind\", count(*), COALESCE(sum(\"Priority\"), 0)::int, sum(\"Size\")::bigint, avg(\"Order\")::double precision, avg(\"Price\"), min(\"Order\"), max(\"Note\"), TRUE, @limit FROM \"Tasks\" GROUP BY \"Kind\"";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint1_TotalsByKind;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.KindTotals>> TotalsByKind(int @limit, global::System.Threading.CancellationToken @ct)
@@ -73,7 +80,7 @@ partial class TaskStore
             __p_limit.Value = @limit;
             __cmd.Parameters.Add(__p_limit);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.KindTotals>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.KindTotals>(global::System.Threading.Volatile.Read(ref __zaoListHint1_TotalsByKind));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -117,6 +124,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint1_TotalsByKind, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -127,6 +135,9 @@ partial class TaskStore
 
     // LINQ: TaskStore.CountByDayQuery
     private const string __sql2_CountByDay = "SELECT date_trunc('day', \"LocalAt\"), count(*)::int FROM \"Tasks\" GROUP BY date_trunc('day', \"LocalAt\")";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint2_CountByDay;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.DayCount>> CountByDay(global::System.Threading.CancellationToken @ct)
@@ -139,7 +150,7 @@ partial class TaskStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql2_CountByDay;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.DayCount>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.DayCount>(global::System.Threading.Volatile.Read(ref __zaoListHint2_CountByDay));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -165,6 +176,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint2_CountByDay, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
@@ -175,6 +187,9 @@ partial class TaskStore
 
     // LINQ: TaskStore.StatusRangeQuery
     private const string __sql3_StatusRanges = "SELECT \"IsActive\", min(\"Status\"), max(\"Status\") FROM \"Tasks\" GROUP BY \"IsActive\"";
+
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint3_StatusRanges;
 
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.StatusRange>> StatusRanges(global::System.Threading.CancellationToken @ct)
@@ -187,7 +202,7 @@ partial class TaskStore
             await using var __cmd = __conn.CreateCommand();
             __cmd.CommandText = __sql3_StatusRanges;
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.StatusRange>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.StatusRange>(global::System.Threading.Volatile.Read(ref __zaoListHint3_StatusRanges));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -214,6 +229,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint3_StatusRanges, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

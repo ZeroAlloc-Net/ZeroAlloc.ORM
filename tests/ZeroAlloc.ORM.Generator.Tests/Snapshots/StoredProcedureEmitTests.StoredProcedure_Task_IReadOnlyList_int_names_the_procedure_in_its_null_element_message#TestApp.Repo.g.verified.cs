@@ -6,6 +6,9 @@ namespace TestApp;
 
 partial class Repo
 {
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_GetOrderIdsAsync;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyList<int>> GetOrderIdsAsync(int @customerId, global::System.Threading.CancellationToken @ct)
     {
@@ -22,7 +25,7 @@ partial class Repo
             __p_customerId.Value = @customerId;
             __cmd.Parameters.Add(__p_customerId);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<int>();
+            var __list = new global::System.Collections.Generic.List<int>(global::System.Threading.Volatile.Read(ref __zaoListHint0_GetOrderIdsAsync));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -45,6 +48,7 @@ partial class Repo
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_GetOrderIdsAsync, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally

@@ -9,6 +9,9 @@ partial class TaskStore
     // LINQ: TaskStore.ExecutionTasksQuery
     private const string __sql0_ExecutionTasks = "SELECT t0.\"Id\", t1.\"Id\", t1.\"Title\", t1.\"Kind\", t1.\"Priority\" FROM \"Executions\" AS t0 INNER JOIN \"Tasks\" AS t1 ON t0.\"TaskId\" = t1.\"Id\" WHERE t0.\"InputTokens\" >= @minTokens AND ((t1.\"Note\" <> @note OR (t1.\"Note\" IS NULL AND @note IS NOT NULL)) OR (t1.\"Note\" IS NOT NULL AND @note IS NULL)) AND t1.\"Kind\" = @kind ORDER BY t1.\"Priority\" NULLS FIRST, t0.\"Id\"";
 
+    // The row count of the last result, which sizes the next list. Racy by design.
+    private static int __zaoListHint0_ExecutionTasks;
+
     [global::System.CodeDom.Compiler.GeneratedCode("ZeroAlloc.ORM.Generator", "0.1.0")]
     public partial async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<global::TestApp.ExecutionTask>> ExecutionTasks(int @minTokens, string? @note, global::TestApp.WorkKind @kind, global::System.Threading.CancellationToken @ct)
     {
@@ -35,7 +38,7 @@ partial class TaskStore
             __p_kind.Value = @kind.ToString();
             __cmd.Parameters.Add(__p_kind);
             await using var __reader = await __cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            var __list = new global::System.Collections.Generic.List<global::TestApp.ExecutionTask>();
+            var __list = new global::System.Collections.Generic.List<global::TestApp.ExecutionTask>(global::System.Threading.Volatile.Read(ref __zaoListHint0_ExecutionTasks));
             while (await __reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 try
@@ -68,6 +71,7 @@ partial class TaskStore
                     return null;
                 }
             }
+            global::System.Threading.Volatile.Write(ref __zaoListHint0_ExecutionTasks, __list.Count < 1024 ? __list.Count : 1024);
             return __list;
         }
         finally
