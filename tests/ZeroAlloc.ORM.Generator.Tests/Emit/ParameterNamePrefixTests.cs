@@ -40,8 +40,7 @@ public class ParameterNamePrefixTests
     // name is one whose first character is a provider sigil.
     private static readonly Regex ParameterNameLiteral = new(
         "\\.ParameterName = \"(?<name>[^\"]*)\"",
-        RegexOptions.CultureInvariant,
-        System.TimeSpan.FromSeconds(1));
+        RegexOptions.NonBacktracking | RegexOptions.CultureInvariant);
 
     private static string Generate(string members, string? dialect = null, bool assemblyLevel = false)
     {

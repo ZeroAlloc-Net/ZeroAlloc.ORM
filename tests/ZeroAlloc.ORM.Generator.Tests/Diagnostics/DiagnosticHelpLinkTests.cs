@@ -19,12 +19,11 @@ namespace ZeroAlloc.ORM.Generator.Tests.Diagnostics;
 /// </summary>
 public sealed class DiagnosticHelpLinkTests
 {
-    // Anchored, linear-time pattern with a hard timeout — guards against
-    // ReDoS (MA0009) and keeps the test cheap even on adversarial input.
+    // NonBacktracking runs in linear time, which is the ReDoS guard MA0009 asks for. A match
+    // timeout is wall-clock time, so a busy CI runner could exceed it on this short input.
     private static readonly Regex HelpLinkPattern = new(
         @"docs/diagnostics/(?<filename>ZAO\d+\.md)$",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture,
-        TimeSpan.FromSeconds(1));
+        RegexOptions.NonBacktracking | RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture);
 
     [Fact]
     public void Every_diagnostic_helpLinkUri_resolves_to_existing_docs_file()
@@ -114,12 +113,11 @@ public sealed class DiagnosticHelpLinkTests
     }
 
     // Matches a markdown table row that starts a cell with a ZAOxxx code, e.g.
-    // "| ZAO081 | Error | ... |". Anchored to line start and linear-time, same
+    // "| ZAO081 | Error | ... |". Anchored to line start, with the same
     // ReDoS guard as HelpLinkPattern above.
     private static readonly Regex IndexRowPattern = new(
         @"^\|\s*(?<id>ZAO\d+)\s*\|",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture | RegexOptions.Multiline,
-        TimeSpan.FromSeconds(1));
+        RegexOptions.NonBacktracking | RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture | RegexOptions.Multiline);
 
     private static string LocateDocsDiagnosticsFolder()
     {
