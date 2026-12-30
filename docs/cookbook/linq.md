@@ -1280,7 +1280,7 @@ Write any of these as a raw `[Query]` or `[Command]`:
 - Selecting one typed id or value object, such as `Select(t => t.ProjectId)` (ZAO107), and one
   selected value as `Task<T?>` (ZAO112). Project into a one-member record, or read the list.
 - `Skip` and `Take` after `Select` (ZAO102). Put them before it.
-- A sort column or direction chosen at runtime (ZAO102), tracked in
-  [#494](https://github.com/ZeroAlloc-Net/ZeroAlloc.ORM/issues/494), see
+- A sort column or direction chosen at runtime (ZAO102, or ZAO100 when `if` branches pick it),
+  tracked in [#494](https://github.com/ZeroAlloc-Net/ZeroAlloc.ORM/issues/494), see
   [Queries that vary at runtime](#queries-that-vary-at-runtime).
 - Dialects other than PostgreSQL (ZAO108).
